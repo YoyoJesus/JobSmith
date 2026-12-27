@@ -27,7 +27,6 @@ Related issue: <!-- For example "Closes #12". Write "None" for a small fix. Link
 - [ ] `npm run check`
 - [ ] `npm run lint`
 - [ ] `npm run build`
-- [ ] `npm run test:e2e`
 - [ ] I added or updated tests for changed behavior.
 - [ ] I included before and after screenshots for UI changes, or marked this not applicable above.
 

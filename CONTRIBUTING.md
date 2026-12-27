@@ -54,10 +54,9 @@ npm test
 npm run check
 npm run lint
 npm run build
-npm run test:e2e
 ```
 
-Install the test browsers once with `npx playwright install`. If a browser test fails in CI, download its trace from the workflow run and open it with `npx playwright show-trace`.
+CI does not run the browser tests. For changes to the interface or storage, run `npm run test:e2e` as well. Install its browsers once with `npx playwright install`.
 
 On Windows, if `lint` flags files you did not touch (CRLF), run `npm run format` and commit only your files.
 
