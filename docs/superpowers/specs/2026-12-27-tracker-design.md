@@ -89,7 +89,7 @@ Sent copy  None yet. Saved when you move to Applied.
 3. **Save job** stores it, adds it to the list, and opens its details. **Cancel** discards the form, and confirms first if anything was entered.
 4. After that, edits save automatically. Resumes are attached from the job's details.
 
-A job added directly at Applied or later gets `appliedOn` filled in like any other. It has no sent copy until the user attaches a resume and saves it as one.
+A job added directly at Applied, Interview, or Offer gets `appliedOn` filled in like any other. It has no sent copy until the user attaches a resume and saves it as one.
 
 ### Posting links
 
