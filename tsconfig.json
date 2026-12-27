@@ -11,6 +11,6 @@
 		"strict": true,
 		"moduleResolution": "bundler"
 	},
-	"include": ["src", "*.ts"],
+	"include": ["src", "e2e", "*.ts"],
 	"contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }]
 }

@@ -15,7 +15,7 @@ It does not read job postings, send reminders, or sync between devices. Details 
 
 Jobs and resumes are stored in your browser with IndexedDB. There is no account or server, and nothing you write is uploaded.
 
-Browser storage is not permanent. Clearing site data removes it, and some browsers delete it after a period without visits. Use **More > Backup / restore** to keep a copy. Edits save after a short pause, so closing the browser immediately after typing can lose the last few characters.
+Browser storage is not permanent. Clearing site data removes it, and some browsers delete it after a period without visits. Use **More > Backup / restore** to keep a copy.
 
 ## Develop
 
@@ -28,9 +28,9 @@ npm run dev
 
 Before opening a pull request, run `npm test`, `npm run check`, `npm run lint`, and `npm run build`.
 
-The shared interface comes from SmithUI, installed from the packed file in `vendor/`. To update it, run `npm run package` and `npm pack` in SmithUI, replace the file here, and install it again.
+Browser tests run in Chromium, Firefox, and WebKit. Install the browsers once with `npx playwright install`, then run `npm run test:e2e`.
 
-See the [design](docs/superpowers/specs/2026-12-27-tracker-design.md) for how it works and what is planned.
+The shared interface comes from SmithUI, installed from the packed file in `vendor/`. To update it, run `npm run package` and `npm pack` in SmithUI, replace the file here, and install it again.
 
 ## License
 
