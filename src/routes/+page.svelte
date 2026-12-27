@@ -3,6 +3,8 @@
 	import { pushState, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { AppFooter, AppHeader, ConfirmDialog, createFooterStore, TwoPanelShell, type MenuGroup } from 'smithui';
+	import { downloadBlob } from '#lib/browser-download.ts';
+	import BackupDialog from '#lib/components/BackupDialog.svelte';
 	import JobDetails from '#lib/components/JobDetails.svelte';
 	import JobForm from '#lib/components/JobForm.svelte';
 	import JobList from '#lib/components/JobList.svelte';
@@ -20,6 +22,9 @@
 	let menuButton = $state<HTMLButtonElement>();
 	let draft = $state.raw<JobInput>({ ...emptyInput });
 	let discardOpen = $state(false);
+	let backupOpen = $state(false);
+	let clearOpen = $state(false);
+	let problem = $state('');
 	let afterDiscard: () => void = () => {};
 	// Kept after another tab deletes the job, so unsaved text stays on screen.
 	let openJob = $state.raw<Job>();
@@ -43,6 +48,25 @@
 					onSelect: toggleFooter,
 				},
 			],
+		},
+		{
+			label: 'Your data',
+			items: ready
+				? [
+						{ label: 'Export CSV', hint: 'A list of your jobs for a spreadsheet', onSelect: exportCsv },
+						{
+							label: 'Backup / restore',
+							hint: 'Download or restore jobs and resumes',
+							onSelect: () => (backupOpen = true),
+						},
+						{
+							label: 'Delete all data',
+							hint: 'Remove every job from this browser',
+							danger: true,
+							onSelect: () => (clearOpen = true),
+						},
+					]
+				: [],
 		},
 	]);
 
@@ -134,6 +158,36 @@
 		await replaceState('', { view: { kind: 'job', id: job.id } });
 	}
 
+	const settle = async () => !details || (await details.settle());
+
+	async function exportCsv() {
+		if (!tracker) return;
+		problem = (await settle()) ? '' : 'Your latest edits could not be saved, so they are not in the CSV.';
+		downloadBlob(
+			new Blob([tracker.exportCsv()], { type: 'text/csv;charset=utf-8' }),
+			`jobsmith-jobs-${localDate(new Date())}.csv`,
+		);
+	}
+
+	/** Closes an open job after its data was replaced or deleted. */
+	function closeJob() {
+		if (view?.kind !== 'job') return;
+		openJob = undefined;
+		history.back();
+	}
+
+	async function clearAll(): Promise<string | null> {
+		try {
+			await tracker?.clear();
+		} catch {
+			return 'Could not delete your data. Try again.';
+		}
+		footerStore.reset();
+		footerStore.saveToStorage();
+		closeJob();
+		return null;
+	}
+
 	function toggleFooter() {
 		footerStore.toggle();
 		footerStore.saveToStorage();
@@ -169,6 +223,21 @@
 					{@render notice(
 						'Some saved records could not be read. They have not been changed or deleted, but backups will not include them.',
 					)}
+				{/if}
+				{#if problem}{@render notice(problem)}{/if}
+				{#if tracker.jobs.length && tracker.backup.changedSince}
+					<div
+						class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700"
+					>
+						<p>
+							{tracker.backup.lastBackup
+								? 'Jobs have changed since your last backup.'
+								: 'Your jobs are not backed up yet.'}
+						</p>
+						<div class="editor-form">
+							<button type="button" class="editor-action" onclick={() => (backupOpen = true)}>Back up</button>
+						</div>
+					</div>
 				{/if}
 				<JobList
 					jobs={tracker.jobs}
@@ -230,3 +299,12 @@
 >
 	<p>What you entered has not been saved.</p>
 </ConfirmDialog>
+
+<ConfirmDialog bind:open={clearOpen} title="Delete all data?" confirmLabel="Delete all data" onConfirm={clearAll}>
+	<p>This permanently deletes every job and resume saved in this browser. Download a backup first to keep a copy.</p>
+	{#if tracker?.unreadable}<p>Saved records that could not be read will also be deleted.</p>{/if}
+</ConfirmDialog>
+
+{#if tracker}
+	<BackupDialog bind:open={backupOpen} {tracker} {today} {settle} onRestored={closeJob} />
+{/if}
