@@ -311,10 +311,7 @@
 
 	{#snippet footer()}
 		<AppFooter hidden={$footerStore} onHide={toggleFooter}>
-			{#snippet attribution()}
-				<p class="max-w-2xl">Your jobs and resumes are saved in this browser. Nothing you write is uploaded.</p>
-			{/snippet}
-			<p class="flex flex-wrap items-center gap-x-2 gap-y-1 lg:justify-center">
+			<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
 				<span class="font-medium text-gray-700">&copy; {new Date().getFullYear()} JobSmith</span>
 				<span
 					class="rounded-full border border-gray-200 bg-gray-50 px-2 py-px font-mono text-[10px] leading-normal text-gray-600"
@@ -322,11 +319,17 @@
 					<span class="sr-only">Version:</span>
 					{__APP_VERSION__}
 				</span>
-			</p>
-			<p>
-				Part of <a href="https://toolsmith.online" target="_blank" rel="noopener noreferrer">Toolsmith</a>, by
-				<a href="https://asternberg.xyz" target="_blank" rel="noopener noreferrer">Austin Sternberg</a>
-			</p>
+				<!-- Each middot shows only at widths where the item after it stays on the same line. -->
+				<span aria-hidden="true" class="hidden text-gray-300 sm:inline">&middot;</span>
+				<p class="w-full sm:w-auto">
+					Part of <a href="https://toolsmith.online" target="_blank" rel="noopener noreferrer">Toolsmith</a>, by
+					<a href="https://asternberg.xyz" target="_blank" rel="noopener noreferrer">Austin Sternberg</a>
+				</p>
+				<span aria-hidden="true" class="hidden text-gray-300 min-[1120px]:inline">&middot;</span>
+				<p class="w-full min-[1120px]:w-auto">
+					Your jobs and resumes are saved in this browser. Nothing you write is uploaded.
+				</p>
+			</div>
 		</AppFooter>
 	{/snippet}
 </TwoPanelShell>
