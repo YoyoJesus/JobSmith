@@ -19,7 +19,7 @@ Browser storage is not permanent. Clearing site data removes it, and some browse
 
 ## Develop
 
-Use Node.js 22.17 or later.
+Use Node.js 22.18 or later.
 
 ```sh
 npm ci
@@ -31,6 +31,10 @@ Before opening a pull request, run `npm test`, `npm run check`, `npm run lint`, 
 Browser tests run in Chromium, Firefox, and WebKit. Install the browsers once with `npx playwright install`, then run `npm run test:e2e`.
 
 The shared interface comes from SmithUI, installed from the packed file in `vendor/`. To update it, run `npm run package` and `npm pack` in SmithUI, replace the file here, and install it again.
+
+## Community
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
