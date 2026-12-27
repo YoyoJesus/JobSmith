@@ -1,0 +1,41 @@
+{
+	"name": "jobsmith",
+	"version": "0.1.0",
+	"private": true,
+	"license": "GPL-3.0-only",
+	"type": "module",
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	},
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"test": "svelte-kit sync && vitest run",
+		"test:e2e": "playwright test",
+		"lint": "prettier --check .",
+		"format": "prettier --write ."
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.66.1",
+		"@sveltejs/adapter-static": "^4.0.2",
+		"@sveltejs/kit": "^3.7.0",
+		"@sveltejs/ts-content-mapper": "^0.2.2",
+		"@sveltejs/vite-plugin-svelte": "^7.4.0",
+		"@tailwindcss/vite": "^4.3.5",
+		"@types/node": "^22.20.8",
+		"fake-indexeddb": "^6.2.9",
+		"prettier": "^3.10.3",
+		"prettier-plugin-svelte": "^4.2.0",
+		"svelte": "^5.63.0",
+		"svelte-check": "^4.8.2",
+		"tailwindcss": "^4.3.5",
+		"typescript": "^7.1.2",
+		"vite": "^8.4.6",
+		"vitest": "^5.1.2"
+	},
+	"dependencies": {
+		"smithui": "file:vendor/smithui-0.2.0.tgz"
+	}
+}

@@ -1,0 +1,10 @@
+node_modules/
+.svelte-kit/
+build/
+.vercel/
+.superpowers/
+.env
+.env.*
+docs/superpowers/
+test-results/
+playwright-report/
