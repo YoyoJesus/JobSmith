@@ -3,10 +3,11 @@
 	import { pushState, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { AppFooter, AppHeader, ConfirmDialog, createFooterStore, TwoPanelShell, type MenuGroup } from 'smithui';
+	import JobDetails from '#lib/components/JobDetails.svelte';
 	import JobForm from '#lib/components/JobForm.svelte';
 	import JobList from '#lib/components/JobList.svelte';
 	import { openStore } from '#lib/db.ts';
-	import { emptyInput, localDate, sourceLabel, type Job, type JobInput } from '#lib/job.ts';
+	import { emptyInput, localDate, type Job, type JobInput } from '#lib/job.ts';
 	import { Tracker } from '#lib/tracker.svelte.ts';
 
 	type View = App.PageState['view'];
@@ -22,6 +23,7 @@
 	let afterDiscard: () => void = () => {};
 	// Kept after another tab deletes the job, so unsaved text stays on screen.
 	let openJob = $state.raw<Job>();
+	let details = $state<ReturnType<typeof JobDetails>>();
 
 	let ready = $derived(tracker?.status === 'ready');
 	let status = $derived(blocked ? 'unavailable' : (tracker?.status ?? 'loading'));
@@ -68,7 +70,11 @@
 	});
 
 	$effect(() => {
-		if (!ready || !tracker || view?.kind !== 'job') return;
+		if (!ready || !tracker) return;
+		if (view?.kind !== 'job') {
+			openJob = undefined;
+			return;
+		}
 		const found = tracker.jobs.find((job) => job.id === view.id);
 		if (found) openJob = found;
 		else if (openJob?.id !== view.id) void replaceState('', {});
@@ -88,7 +94,10 @@
 		else if (!view && lastSelected) {
 			const id = lastSelected;
 			lastSelected = null;
-			void tick().then(() => document.querySelector<HTMLElement>(`[data-job="${CSS.escape(id)}"]`)?.focus());
+			void tick().then(() => {
+				const row = document.querySelector<HTMLElement>(`[data-job="${CSS.escape(id)}"]`);
+				(row ?? menuButton)?.focus();
+			});
 		}
 	});
 
@@ -101,9 +110,9 @@
 		discardOpen = true;
 	}
 
-	/** Runs `action`, first asking about a form with text in it. */
-	function leave(action: () => void) {
-		if (view?.kind === 'add' && draftChanged) confirmDiscard(action);
+	/** Runs `action`, first asking about text that would be lost. */
+	async function leave(action: () => void) {
+		if (view?.kind === 'add' ? draftChanged : details && !(await details.settle())) confirmDiscard(action);
 		else action();
 	}
 
@@ -181,9 +190,18 @@
 			{/if}
 			{#if view?.kind === 'add'}
 				<JobForm bind:draft onSave={saveNew} onCancel={() => leave(() => history.back())} />
-			{:else if view?.kind === 'job' && openJob?.id === view.id}
-				<div class="editor-heading"><h2>{openJob.company}, {openJob.role}</h2></div>
-				<p>{sourceLabel(openJob.link)}</p>
+			{:else if tracker && view?.kind === 'job' && openJob?.id === view.id}
+				{#key openJob.id}
+					<JobDetails
+						bind:this={details}
+						job={openJob}
+						deleted={!tracker.jobs.some((job) => job.id === openJob?.id)}
+						{today}
+						{tracker}
+						onDeleted={() => history.back()}
+						onClose={() => history.back()}
+					/>
+				{/key}
 			{:else}
 				<p class="editor-empty">Select a job to see its details.</p>
 			{/if}
@@ -204,6 +222,11 @@
 	{/snippet}
 </TwoPanelShell>
 
-<ConfirmDialog bind:open={discardOpen} title="Discard this job?" confirmLabel="Discard" onConfirm={discard}>
+<ConfirmDialog
+	bind:open={discardOpen}
+	title={view?.kind === 'add' ? 'Discard this job?' : 'Discard your changes?'}
+	confirmLabel="Discard"
+	onConfirm={discard}
+>
 	<p>What you entered has not been saved.</p>
 </ConfirmDialog>

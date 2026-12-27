@@ -60,11 +60,12 @@ export class Tracker {
 		return job;
 	}
 
-	async save(job: Job): Promise<void> {
+	async save(job: Job): Promise<Job> {
 		const updatedAt = this.#deps.now().toISOString();
 		const saved = { ...job, updatedAt };
 		await this.#open.updateJob(saved, updatedAt);
 		this.#changed(this.jobs.map((other) => (other.id === job.id ? saved : other)));
+		return saved;
 	}
 
 	async remove(id: string): Promise<void> {

@@ -60,6 +60,15 @@ it('does not report a change when saving fails', async () => {
 	expect(channel.postMessage).not.toHaveBeenCalled();
 });
 
+it('returns the saved job', async () => {
+	const { tracker } = setup();
+	await tracker.init();
+	const job = await tracker.add(input);
+	const saved = await tracker.save({ ...job, notes: 'new' });
+	expect(saved).toEqual(tracker.jobs[0]);
+	expect(saved.updatedAt > job.updatedAt).toBe(true);
+});
+
 it('reloads when another tab changes data', async () => {
 	const first = setup();
 	const second = setup({}, first.name);
