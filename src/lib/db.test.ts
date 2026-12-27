@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { JobMissingError, openStore, type JobStore } from './db';
 import { createJob, type Job, type JobInput } from './job';
 
@@ -162,4 +162,22 @@ it('refuses to write a job it could not read back', async () => {
 	await expect(store.addJob(make({ followUp: '20277-01-04' }))).rejects.toThrow('not valid');
 	await expect(store.updateJob({ ...job, deadline: '20277-01-04' }, 't')).rejects.toThrow('not valid');
 	expect(await store.loadJobs()).toEqual({ jobs: [job], unreadable: 0 });
+});
+
+it('undoes the locked resume when the stage change cannot be saved', async () => {
+	const job = make();
+	await store.addJob(job);
+	await store.putWorking(job.id, file('A'), 't');
+	const put = IDBObjectStore.prototype.put;
+	const written: string[] = [];
+	vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value: unknown) {
+		written.push(this.name);
+		if (this.name === 'jobs') throw new DOMException('full', 'QuotaExceededError');
+		return put.call(this, value);
+	});
+	await expect(store.updateJob({ ...job, stage: 'applied' }, 't')).rejects.toThrow('full');
+	vi.restoreAllMocks();
+	expect(written).toEqual(['documents', 'jobs']);
+	expect(await contents(job.id)).toEqual({ working: 'A' });
+	expect((await store.loadJobs()).jobs).toEqual([job]);
 });

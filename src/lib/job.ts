@@ -113,7 +113,9 @@ export function inputErrors(input: JobInput & Partial<Pick<Job, 'appliedOn'>>): 
 }
 
 export function withStage(job: Job, stage: Stage, today: string): Job {
-	return { ...job, stage, appliedOn: job.appliedOn || (AFTER_APPLYING.includes(stage) ? today : '') };
+	// Only on arrival, so a date cleared on purpose stays cleared.
+	const arriving = AFTER_APPLYING.includes(stage) && !AFTER_APPLYING.includes(job.stage);
+	return { ...job, stage, appliedOn: job.appliedOn || (arriving ? today : '') };
 }
 
 export function createJob(input: JobInput, now: Date): Job {
@@ -121,6 +123,7 @@ export function createJob(input: JobInput, now: Date): Job {
 		...input,
 		company: input.company.trim(),
 		role: input.role.trim(),
+		stage: 'saved',
 		id: crypto.randomUUID(),
 		appliedOn: '',
 		updatedAt: now.toISOString(),

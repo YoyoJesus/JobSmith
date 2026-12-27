@@ -79,3 +79,19 @@ it('holds a starting value until asked to save', async () => {
 	await autosave.flush();
 	expect(save.mock.calls).toEqual([['A']]);
 });
+
+it('reports a value until it is saved', async () => {
+	let finish = () => {};
+	const autosave = createAutosave<string>(() => new Promise<void>((resolve) => (finish = resolve)));
+	expect(autosave.waiting()).toBeUndefined();
+	autosave.queue('A');
+	expect(autosave.waiting()).toBe('A');
+	const flushed = autosave.flush();
+	expect(autosave.waiting()).toBe('A');
+	autosave.queue('B');
+	expect(autosave.waiting()).toBe('B');
+	autosave.cancel();
+	finish();
+	await flushed;
+	expect(autosave.waiting()).toBeUndefined();
+});

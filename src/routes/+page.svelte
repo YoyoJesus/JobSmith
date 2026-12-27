@@ -29,6 +29,7 @@
 	// Kept after another tab deletes the job, so unsaved text stays on screen.
 	let openJob = $state.raw<Job>();
 	let unsaved: Job | undefined;
+	let addedId = $state<string>();
 	let details = $state<ReturnType<typeof JobDetails>>();
 
 	let ready = $derived(tracker?.status === 'ready');
@@ -131,7 +132,12 @@
 		}
 	});
 
+	function onbeforeunload(event: BeforeUnloadEvent) {
+		if (draftChanged || details?.hasFailed()) event.preventDefault();
+	}
+
 	function show(next: NonNullable<View>) {
+		addedId = undefined;
 		void (view ? replaceState('', { view: next }) : pushState('', { view: next }));
 	}
 
@@ -174,6 +180,7 @@
 		if (!tracker) return;
 		const job = await tracker.add(input);
 		openJob = job;
+		addedId = job.id;
 		draft = { ...emptyInput };
 		await replaceState('', { view: { kind: 'job', id: job.id } });
 	}
@@ -214,6 +221,8 @@
 		menuButton?.focus();
 	}
 </script>
+
+<svelte:window {onbeforeunload} />
 
 {#snippet notice(text: string)}
 	<p role="alert" class="rounded border border-yellow-400 bg-yellow-100 px-3 py-2 text-sm text-yellow-800">{text}</p>
@@ -285,6 +294,7 @@
 						bind:this={details}
 						job={openJob}
 						deleted={!tracker.jobs.some((job) => job.id === openJob?.id)}
+						isNew={openJob.id === addedId}
 						{today}
 						{tracker}
 						takeUnsaved={() => takeUnsaved(openJob?.id ?? '')}

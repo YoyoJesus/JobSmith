@@ -11,6 +11,7 @@
 	let {
 		job,
 		deleted,
+		isNew,
 		today,
 		tracker,
 		takeUnsaved,
@@ -21,6 +22,8 @@
 		job: Job;
 		/** Another tab deleted this job. */
 		deleted: boolean;
+		/** Just added, so focus moves here from the form that closed. */
+		isNew: boolean;
 		today: string;
 		tracker: Tracker;
 		/** Returns text that could not be saved when this job was last closed. */
@@ -45,21 +48,25 @@
 	let invalid = $derived(Object.keys(errors).length > 0);
 	let link = $derived(normalizeLink(draft.link));
 
+	/** A field that is not valid yet keeps its last good value, so the rest is never held back. */
+	function storable(value: Job): Job {
+		const bad = inputErrors(value);
+		return {
+			...value,
+			company: bad.company ? saved.company : value.company.trim(),
+			role: bad.role ? saved.role : value.role.trim(),
+			link: normalizeLink(value.link) ?? saved.link,
+			deadline: bad.deadline ? saved.deadline : value.deadline,
+			followUp: bad.followUp ? saved.followUp : value.followUp,
+			appliedOn: bad.appliedOn ? saved.appliedOn : value.appliedOn,
+		};
+	}
+
 	const autosave = createAutosave<Job>(
 		async (value) => {
 			saveState = 'saving';
-			const bad = inputErrors(value);
 			try {
-				// A field that is not valid yet keeps its last good value, so the rest is never held back.
-				saved = await tracker.save({
-					...value,
-					company: value.company.trim() || saved.company,
-					role: value.role.trim() || saved.role,
-					link: normalizeLink(value.link) ?? saved.link,
-					deadline: bad.deadline ? saved.deadline : value.deadline,
-					followUp: bad.followUp ? saved.followUp : value.followUp,
-					appliedOn: bad.appliedOn ? saved.appliedOn : value.appliedOn,
-				});
+				saved = await tracker.save(storable(value));
 				if (draft === value) dirty = invalid;
 				saveState = 'saved';
 			} catch (error) {
@@ -79,6 +86,10 @@
 		return deleted || saveState !== 'failed';
 	}
 
+	export function hasFailed(): boolean {
+		return saveState === 'failed' && !deleted;
+	}
+
 	export function discard(): void {
 		autosave.cancel();
 	}
@@ -91,9 +102,24 @@
 		saveState = 'idle';
 	});
 
-	onMount(() => {
-		if (matchMedia('(width < 64rem)').matches) heading?.focus();
+	// A restore in another tab brought the job back, so save what was typed while it was gone.
+	let wasDeleted = false;
+	$effect(() => {
+		if (wasDeleted && !deleted) untrack(() => dirty && autosave.queue(draft));
+		wasDeleted = deleted;
 	});
+
+	onMount(() => {
+		if (isNew || matchMedia('(width < 64rem)').matches) heading?.focus({ preventScroll: true });
+		// The heading is first in the panel, so asking for the end scrolls all the way up, padding included.
+		heading?.scrollIntoView({ block: 'end', behavior: 'instant' });
+	});
+
+	function onpagehide() {
+		const waiting = autosave.waiting();
+		if (waiting && !deleted) tracker.stash(storable(waiting));
+		void save();
+	}
 	onDestroy(() => {
 		autosave.flush().catch((error: unknown) => {
 			if (!(error instanceof JobMissingError)) onUnsaved(draft);
@@ -107,9 +133,8 @@
 	}
 
 	function changeFields(value: JobInput) {
-		const next = { ...draft, ...value };
-		if (value.stage === draft.stage) return change(next);
-		change(withStage(next, value.stage, localDate(new Date())));
+		if (value.stage === draft.stage) return change({ ...draft, ...value });
+		change(withStage({ ...draft, ...value, stage: draft.stage }, value.stage, localDate(new Date())));
 		void save();
 	}
 
@@ -128,7 +153,7 @@
 	}
 </script>
 
-<svelte:window onpagehide={save} />
+<svelte:window {onpagehide} onpageshow={(event) => event.persisted && tracker.unstash(job.id)} />
 <svelte:document onvisibilitychange={() => document.visibilityState === 'hidden' && void save()} />
 
 <div class="editor-heading">

@@ -115,3 +115,10 @@ it('refuses dates it could not read back', () => {
 	const errors = inputErrors({ ...input, deadline: '20277-01-04', followUp: '2026-02-30', appliedOn: '12026-01-01' });
 	expect(Object.keys(errors)).toEqual(['deadline', 'followUp', 'appliedOn']);
 });
+
+it('leaves a cleared applied date alone when moving between applied stages', () => {
+	const cleared = job({ stage: 'applied', appliedOn: '' });
+	expect(withStage(cleared, 'interview', '2026-12-27').appliedOn).toBe('');
+	expect(withStage(cleared, 'applied', '2026-12-27').appliedOn).toBe('');
+	expect(withStage(job({ stage: 'closed' }), 'applied', '2026-12-27').appliedOn).toBe('2026-12-27');
+});

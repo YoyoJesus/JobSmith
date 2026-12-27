@@ -3,11 +3,14 @@ export interface Autosave<T> {
 	/** Saves anything waiting now. Rejects if saving fails, and keeps the value for the next try. */
 	flush(): Promise<void>;
 	cancel(): void;
+	/** The latest value that is queued or still being saved. */
+	waiting(): T | undefined;
 }
 
 /** `held` is an earlier unsaved value. It waits for `flush` instead of the timer. */
 export function createAutosave<T>(save: (value: T) => Promise<void>, delay = 400, held?: T): Autosave<T> {
 	let pending: { value: T } | undefined = held === undefined ? undefined : { value: held };
+	let saving: { value: T } | undefined;
 	let running: Promise<void> | undefined;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -15,11 +18,14 @@ export function createAutosave<T>(save: (value: T) => Promise<void>, delay = 400
 		while (pending) {
 			const current = pending;
 			pending = undefined;
+			saving = current;
 			try {
 				await save(current.value);
 			} catch (error) {
 				pending ??= current;
 				throw error;
+			} finally {
+				saving = undefined;
 			}
 		}
 	}
@@ -42,5 +48,6 @@ export function createAutosave<T>(save: (value: T) => Promise<void>, delay = 400
 			clearTimeout(timer);
 			pending = undefined;
 		},
+		waiting: () => (pending ?? saving)?.value,
 	};
 }

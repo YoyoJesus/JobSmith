@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { parseBackup } from './backup';
 import { LAST_BACKUP_KEY, LAST_CHANGE_KEY } from './backup-status';
 import { openStore, type JobStore } from './db';
@@ -172,7 +172,7 @@ it('keeps a save that finishes while an update from another tab is loading', asy
 	await tracker.init();
 	const job = await tracker.add(input);
 	slow = true;
-	channel.onmessage?.(new MessageEvent('message'));
+	channel.onmessage?.(new MessageEvent('message', { data: 'replaced' }));
 	await new Promise((resolve) => setTimeout(resolve, 20));
 	await tracker.save({ ...job, notes: 'newest' });
 	release();
@@ -185,4 +185,95 @@ it('asks for persistent storage after a restore', async () => {
 	await tracker.init();
 	await tracker.restore({ format: 'jobsmith-backup', version: 1, jobs: [], documents: [] });
 	expect(deps.persist).toHaveBeenCalledTimes(1);
+});
+
+describe('text that was not saved before the page closed', () => {
+	const reopen = async (first: ReturnType<typeof setup>) => {
+		const next = setup({ storage: first.deps.storage, now: first.deps.now }, first.name);
+		await next.tracker.init();
+		return next.tracker;
+	};
+
+	it('is recovered on the next visit, once', async () => {
+		const first = setup();
+		await first.tracker.init();
+		const job = await first.tracker.add(input);
+		await first.tracker.attach(job.id, resume('A'));
+		first.tracker.stash({ ...job, notes: 'typed late', stage: 'applied' });
+		const tracker = await reopen(first);
+		expect(tracker.jobs[0]).toMatchObject({ notes: 'typed late', stage: 'applied' });
+		expect((await tracker.documents(job.id)).map((doc) => doc.kind)).toEqual(['sent', 'working']);
+		expect(first.deps.storage.length).toBe(1);
+		expect(tracker.backup.changedSince).toBe(true);
+	});
+
+	it('does not replace a newer change', async () => {
+		const first = setup();
+		await first.tracker.init();
+		const job = await first.tracker.add(input);
+		const other = setup({ storage: memoryStorage(), now: () => new Date(Date.UTC(2027, 0, 1)) }, first.name);
+		await other.tracker.init();
+		first.tracker.stash({ ...job, notes: 'old' });
+		await other.tracker.save({ ...job, notes: 'newer' });
+		expect((await reopen(first)).jobs[0].notes).toBe('newer');
+	});
+
+	it('is dropped after a save, a discard, a delete, a restore and a clear', async () => {
+		const { tracker, deps } = setup();
+		await tracker.init();
+		const stashed = () =>
+			Array.from({ length: deps.storage.length }, (_, index) => deps.storage.key(index)).filter((key) =>
+				key?.startsWith('jobsmith-unsaved-'),
+			).length;
+		const job = await tracker.add(input);
+		tracker.stash(job);
+		expect(stashed()).toBe(1);
+		await tracker.save(job);
+		expect(stashed()).toBe(0);
+		tracker.stash(job);
+		tracker.unstash(job.id);
+		expect(stashed()).toBe(0);
+		tracker.stash(job);
+		await tracker.restore({ format: 'jobsmith-backup', version: 1, jobs: [job], documents: [] });
+		expect(stashed()).toBe(0);
+		tracker.stash(job);
+		await tracker.remove(job.id);
+		expect(stashed()).toBe(0);
+		tracker.stash(job);
+		await tracker.clear();
+		expect(stashed()).toBe(0);
+	});
+
+	it('is ignored when damaged or when its job is gone', async () => {
+		const first = setup();
+		await first.tracker.init();
+		const job = await first.tracker.add(input);
+		first.tracker.stash({ ...job, id: 'gone' });
+		first.deps.storage.setItem('jobsmith-unsaved-x', '{');
+		const tracker = await reopen(first);
+		expect(tracker.status).toBe('ready');
+		expect(tracker.jobs).toEqual([job]);
+	});
+});
+
+it('reads every resume at the start and after a replacement, not on each change', async () => {
+	const loadDocuments = vi.fn();
+	const { tracker, channel } = setup({
+		open: async (onVersionChange) => {
+			const store = await openStore(onVersionChange, crypto.randomUUID());
+			loadDocuments.mockImplementation(store.loadDocuments);
+			return { ...store, loadDocuments };
+		},
+	});
+	await tracker.init();
+	expect(loadDocuments).toHaveBeenCalledTimes(1);
+	channel.onmessage?.(new MessageEvent('message', { data: 'changed' }));
+	await new Promise((resolve) => setTimeout(resolve, 20));
+	expect(loadDocuments).toHaveBeenCalledTimes(1);
+	channel.onmessage?.(new MessageEvent('message', { data: 'replaced' }));
+	await vi.waitFor(() => expect(loadDocuments).toHaveBeenCalledTimes(2));
+	await tracker.add(input);
+	expect(channel.postMessage).toHaveBeenLastCalledWith('changed');
+	await tracker.clear();
+	expect(channel.postMessage).toHaveBeenLastCalledWith('replaced');
 });
