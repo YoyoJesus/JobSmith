@@ -246,15 +246,15 @@
 				{/if}
 				{#if problem}{@render notice(problem)}{/if}
 				{#if tracker.jobs.length && tracker.backup.changedSince}
-					<div
-						class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700"
-					>
-						<p>
-							{tracker.backup.lastBackup
-								? 'Jobs have changed since your last backup.'
-								: 'Your jobs are not backed up yet.'}
-						</p>
-						<div class="editor-form">
+					<div class="editor-form">
+						<div
+							class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700"
+						>
+							<p>
+								{tracker.backup.lastBackup
+									? 'Jobs have changed since your last backup.'
+									: 'Your jobs are not backed up yet.'}
+							</p>
 							<button type="button" class="editor-action" onclick={() => (backupOpen = true)}>Back up</button>
 						</div>
 					</div>
