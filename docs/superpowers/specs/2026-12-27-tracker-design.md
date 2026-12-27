@@ -72,14 +72,37 @@ Saved (0)   Interview (0)   Offer (0)   Closed (0)
 ```text
 Acme, Backend Intern                       [Delete]
 Stage      [Applying v]
-Posting    https://...
+Posting    LinkedIn   https://...
 Deadline   [2027-01-04]    Follow up [          ]
 Applied    [          ]
 Notes      [                                    ]
+Job description   [                             ]
 
 Resume     acme-backend.json   [Download] [Replace]
 Sent copy  None yet. Saved when you move to Applied.
 ```
+
+### Adding a job
+
+1. **Add job** opens a blank form in the details panel, or on its own screen on a phone.
+2. Company and role are required. Posting link, stage, deadline, follow-up date, notes, and job description are optional. Stage starts at Saved.
+3. **Save job** stores it, adds it to the list, and opens its details. **Cancel** discards the form, and confirms first if anything was entered.
+4. After that, edits save automatically. Resumes are attached from the job's details.
+
+A job added directly at Applied or later gets `appliedOn` filled in like any other. It has no sent copy until the user attaches a resume and saves it as one.
+
+### Posting links
+
+The user pastes a link and types the details. JobSmith never loads the page, so there is no autofill. The source label comes only from the link's hostname:
+
+- `linkedin.com`, `joinhandshake.com`, and `indeed.com`, including their subdomains, show as LinkedIn, Handshake, and Indeed.
+- Anything else shows its hostname without `www.`.
+
+Match the whole domain or a real subdomain, so `linkedin.com.example.net` does not show as LinkedIn. The label is worked out when shown, not stored.
+
+Postings are often taken down, so the form suggests pasting the text into Job description to keep a copy.
+
+### Everyday use
 
 - **Stages:** Saved, Applying, Applied, Interview, Offer, Closed. Any job can move to any stage using a labeled select.
 - **Next up (call):** jobs that are not Closed, sorted by date, with overdue dates labeled in text. Deadlines show only in Saved and Applying.
@@ -99,7 +122,7 @@ JobSmith should look like part of the same family as ResumeSmith, EmailSmith, Ca
 
 New visual pieces are limited to what the other tools lack: stage groups and the Next up list. Both use the existing cards, type sizes, and colors.
 
-The styles are copied, as the other tools do today. A shared component package is out of scope.
+SmithUI, a private repository of the shared Toolsmith components, is being built separately. JobSmith should use it if it is ready and installs cleanly on Vercel. Otherwise, copy the styles as the other tools do today.
 
 ## Data
 
@@ -116,6 +139,7 @@ interface Job {
 	followUp: string; // YYYY-MM-DD or ''
 	appliedOn: string; // YYYY-MM-DD or ''
 	notes: string;
+	description: string; // pasted posting text
 	updatedAt: string; // ISO timestamp
 }
 
@@ -143,7 +167,7 @@ Dates without a time are compared as local calendar dates, so they do not shift 
 
 ## Export, backup, and restore
 
-- **CSV:** one row per job with company, role, link, stage, deadline, follow-up date, applied date, and notes. Resumes are not included. Quotes, commas, and line breaks are escaped. Cells that a spreadsheet could run as a formula are prefixed with an apostrophe.
+- **CSV:** one row per job with company, role, link, stage, deadline, follow-up date, applied date, and notes. Job descriptions and resumes are not included. Quotes, commas, and line breaks are escaped. Cells that a spreadsheet could run as a formula are prefixed with an apostrophe.
 - **Backup:** one JSON file with `format: "jobsmith-backup"`, `version: 1`, all jobs, and all resumes.
 - **Restore:** validates the whole file first, shows how many jobs it contains, and confirms before replacing current data. It runs in one transaction, so a failure leaves current data as it was.
 - **Delete all data:** available in the More menu, with confirmation.
@@ -161,7 +185,7 @@ If storage is blocked, full, or unreadable, show a clear message, keep unsaved t
 ## Security and privacy
 
 - Posting links accept only `http:` and `https:`, and open with `rel="noopener noreferrer"`.
-- Notes and imported text are always shown as text, never as HTML.
+- Notes, job descriptions, and imported text are always shown as text, never as HTML.
 - No job or resume data leaves the browser.
 - Send the same headers as EmailSmith, including `Cross-Origin-Opener-Policy: same-origin` and `frame-ancestors 'none'`. In phase 2, only the bridge page will allow framing, and only by named tools.
 
@@ -177,7 +201,7 @@ Suggested parts, each testable without the others:
 
 | Part | Does |
 | --- | --- |
-| `job.ts` | Types, validation, stage changes, and Next up order |
+| `job.ts` | Types, validation, stage changes, source labels, and Next up order |
 | `db.ts` | IndexedDB reads, writes, and transactions |
 | `backup.ts` | Backup and restore format |
 | `csv.ts` | CSV export |
@@ -192,6 +216,7 @@ The builder decides component boundaries, exact wording, and visual details that
 - A failed restore leaves existing data unchanged.
 - Backup and restore return the same data.
 - CSV handles quotes, line breaks, and formula-like text.
+- Source labels handle subdomains, lookalike domains, and unknown sites.
 - Unsafe links and invalid resume files are rejected.
 - Next up sorts correctly and handles overdue dates.
 - Manual checks at desktop and phone widths, by keyboard, and with two tabs open.
