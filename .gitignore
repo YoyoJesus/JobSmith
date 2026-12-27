@@ -5,3 +5,6 @@ build/
 .superpowers/
 .env
 .env.*
+docs/superpowers/
+test-results/
+playwright-report/
