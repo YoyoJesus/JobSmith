@@ -27,6 +27,17 @@ export interface Job {
 
 export type JobInput = Omit<Job, 'id' | 'appliedOn' | 'updatedAt'>;
 
+export const emptyInput: Readonly<JobInput> = {
+	company: '',
+	role: '',
+	link: '',
+	stage: 'saved',
+	deadline: '',
+	followUp: '',
+	notes: '',
+	description: '',
+};
+
 export interface JobDocument {
 	jobId: string;
 	tool: 'resume';
@@ -55,6 +66,15 @@ const SOURCES = [
 export function localDate(now: Date): string {
 	const pad = (value: number, length = 2) => String(value).padStart(length, '0');
 	return `${pad(now.getFullYear(), 4)}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+export function formatDate(date: string, today: string, locale?: string): string {
+	const [year, month, day] = date.split('-').map(Number);
+	return new Date(year, month - 1, day).toLocaleDateString(locale, {
+		month: 'short',
+		day: 'numeric',
+		year: date.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
+	});
 }
 
 /** Returns a full http(s) link, an empty string for no link, or null when the link is refused. */

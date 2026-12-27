@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
 	createJob,
+	emptyInput,
+	formatDate,
 	inputErrors,
 	isJob,
 	isJobDocument,
@@ -14,20 +16,16 @@ import {
 	type JobInput,
 } from './job';
 
-const input: JobInput = {
-	company: 'Acme',
-	role: 'Intern',
-	link: '',
-	stage: 'saved',
-	deadline: '',
-	followUp: '',
-	notes: '',
-	description: '',
-};
+const input: JobInput = { ...emptyInput, company: 'Acme', role: 'Intern' };
 const now = new Date(2026, 11, 27, 23, 30);
 const job = (over: Partial<Job> = {}): Job => ({ ...createJob(input, now), ...over });
 
 it('uses the local calendar date', () => expect(localDate(now)).toBe('2026-12-27'));
+
+it('shows a date without shifting it, and the year only when it differs', () => {
+	expect(formatDate('2026-12-01', '2026-12-27', 'en-US')).toBe('Dec 1');
+	expect(formatDate('2027-01-04', '2026-12-27', 'en-US')).toBe('Jan 4, 2027');
+});
 
 describe('links', () => {
 	it.each([

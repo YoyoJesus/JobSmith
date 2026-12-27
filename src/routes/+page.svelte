@@ -1,1 +1,209 @@
-<h1>JobSmith</h1>
+<script lang="ts">
+	import { onMount, tick } from 'svelte';
+	import { pushState, replaceState } from '$app/navigation';
+	import { page } from '$app/state';
+	import { AppFooter, AppHeader, ConfirmDialog, createFooterStore, TwoPanelShell, type MenuGroup } from 'smithui';
+	import JobForm from '#lib/components/JobForm.svelte';
+	import JobList from '#lib/components/JobList.svelte';
+	import { openStore } from '#lib/db.ts';
+	import { emptyInput, localDate, sourceLabel, type Job, type JobInput } from '#lib/job.ts';
+	import { Tracker } from '#lib/tracker.svelte.ts';
+
+	type View = App.PageState['view'];
+
+	const footerStore = createFooterStore('jobsmith-footer-hidden');
+
+	let tracker = $state.raw<Tracker>();
+	let blocked = $state(false);
+	let today = $state(localDate(new Date()));
+	let menuButton = $state<HTMLButtonElement>();
+	let draft = $state.raw<JobInput>({ ...emptyInput });
+	let discardOpen = $state(false);
+	let afterDiscard: () => void = () => {};
+	// Kept after another tab deletes the job, so unsaved text stays on screen.
+	let openJob = $state.raw<Job>();
+
+	let ready = $derived(tracker?.status === 'ready');
+	let status = $derived(blocked ? 'unavailable' : (tracker?.status ?? 'loading'));
+	let view = $derived(page.state.view);
+	let selectedId = $derived(view?.kind === 'job' ? view.id : null);
+	let draftChanged = $derived(
+		draft.company + draft.role + draft.link + draft.deadline + draft.followUp + draft.notes + draft.description !==
+			'' || draft.stage !== emptyInput.stage,
+	);
+	let menu = $derived<MenuGroup[]>([
+		{
+			label: 'View',
+			items: [
+				{
+					label: $footerStore ? 'Show footer' : 'Hide footer',
+					hint: 'Credits and storage note',
+					onSelect: toggleFooter,
+				},
+			],
+		},
+	]);
+
+	onMount(() => {
+		footerStore.loadFromStorage();
+		const refreshToday = () => (today = localDate(new Date()));
+		document.addEventListener('visibilitychange', refreshToday);
+		try {
+			tracker = new Tracker({
+				open: openStore,
+				storage: window.localStorage,
+				channel: new BroadcastChannel('jobsmith'),
+				persist: async () => navigator.storage?.persist?.(),
+				now: () => new Date(),
+			});
+			void tracker.init();
+		} catch {
+			// Reading localStorage throws when the browser blocks site data.
+			blocked = true;
+		}
+		return () => {
+			document.removeEventListener('visibilitychange', refreshToday);
+			tracker?.destroy();
+		};
+	});
+
+	$effect(() => {
+		if (!ready || !tracker || view?.kind !== 'job') return;
+		const found = tracker.jobs.find((job) => job.id === view.id);
+		if (found) openJob = found;
+		else if (openJob?.id !== view.id) void replaceState('', {});
+	});
+
+	// The browser's Back button leaves the form before we can ask, so reopen it and ask then.
+	$effect(() => {
+		if (!ready || view?.kind === 'add' || !draftChanged) return;
+		void pushState('', { view: { kind: 'add' } });
+		confirmDiscard(() => history.back());
+	});
+
+	// On a phone the list was hidden, so put focus back on the job that was open.
+	let lastSelected: string | null = null;
+	$effect(() => {
+		if (selectedId) lastSelected = selectedId;
+		else if (!view && lastSelected) {
+			const id = lastSelected;
+			lastSelected = null;
+			void tick().then(() => document.querySelector<HTMLElement>(`[data-job="${CSS.escape(id)}"]`)?.focus());
+		}
+	});
+
+	function show(next: NonNullable<View>) {
+		void (view ? replaceState('', { view: next }) : pushState('', { view: next }));
+	}
+
+	function confirmDiscard(action: () => void) {
+		afterDiscard = action;
+		discardOpen = true;
+	}
+
+	/** Runs `action`, first asking about a form with text in it. */
+	function leave(action: () => void) {
+		if (view?.kind === 'add' && draftChanged) confirmDiscard(action);
+		else action();
+	}
+
+	function discard() {
+		draft = { ...emptyInput };
+		afterDiscard();
+		return null;
+	}
+
+	function addJob() {
+		leave(() => show({ kind: 'add' }));
+	}
+
+	async function saveNew(input: JobInput) {
+		if (!tracker) return;
+		const job = await tracker.add(input);
+		openJob = job;
+		draft = { ...emptyInput };
+		await replaceState('', { view: { kind: 'job', id: job.id } });
+	}
+
+	function toggleFooter() {
+		footerStore.toggle();
+		footerStore.saveToStorage();
+		menuButton?.focus();
+	}
+</script>
+
+{#snippet notice(text: string)}
+	<p role="alert" class="rounded border border-yellow-400 bg-yellow-100 px-3 py-2 text-sm text-yellow-800">{text}</p>
+{/snippet}
+
+<TwoPanelShell mobilePanel={view ? 'right' : 'left'}>
+	{#snippet header()}
+		<AppHeader
+			title="JobSmith"
+			{menu}
+			bind:menuButton
+			primary={{ label: 'Add job', onSelect: addJob, disabled: !ready }}
+		/>
+	{/snippet}
+
+	{#snippet left()}
+		{#if status === 'unavailable'}
+			{@render notice("JobSmith cannot use this browser's storage. Check that site data is allowed, then reload.")}
+		{:else if status === 'loading'}
+			<p class="text-sm text-gray-600">Loading your jobs...</p>
+		{:else if tracker}
+			<div class="space-y-4">
+				{#if status === 'outdated'}
+					{@render notice('JobSmith was updated in another tab. Reload to continue.')}
+				{/if}
+				{#if tracker.unreadable}
+					{@render notice(
+						'Some saved records could not be read. They have not been changed or deleted, but backups will not include them.',
+					)}
+				{/if}
+				<JobList
+					jobs={tracker.jobs}
+					{today}
+					{selectedId}
+					onSelect={(id) => leave(() => show({ kind: 'job', id }))}
+					onAdd={addJob}
+				/>
+			</div>
+		{/if}
+	{/snippet}
+
+	{#snippet right()}
+		<div class="editor-form">
+			{#if view}
+				<button type="button" class="editor-action self-start lg:hidden" onclick={() => leave(() => history.back())}>
+					All jobs
+				</button>
+			{/if}
+			{#if view?.kind === 'add'}
+				<JobForm bind:draft onSave={saveNew} onCancel={() => leave(() => history.back())} />
+			{:else if view?.kind === 'job' && openJob?.id === view.id}
+				<div class="editor-heading"><h2>{openJob.company}, {openJob.role}</h2></div>
+				<p>{sourceLabel(openJob.link)}</p>
+			{:else}
+				<p class="editor-empty">Select a job to see its details.</p>
+			{/if}
+		</div>
+	{/snippet}
+
+	{#snippet footer()}
+		<AppFooter hidden={$footerStore} onHide={toggleFooter}>
+			{#snippet attribution()}
+				<p class="max-w-2xl">Your jobs and resumes are saved in this browser. Nothing you write is uploaded.</p>
+			{/snippet}
+			<p class="font-medium text-gray-700">&copy; {new Date().getFullYear()} JobSmith</p>
+			<p>
+				Part of <a href="https://toolsmith.online" target="_blank" rel="noopener noreferrer">Toolsmith</a>, by
+				<a href="https://asternberg.xyz" target="_blank" rel="noopener noreferrer">Austin Sternberg</a>
+			</p>
+		</AppFooter>
+	{/snippet}
+</TwoPanelShell>
+
+<ConfirmDialog bind:open={discardOpen} title="Discard this job?" confirmLabel="Discard" onConfirm={discard}>
+	<p>What you entered has not been saved.</p>
+</ConfirmDialog>
