@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { pushState, replaceState } from '$app/navigation';
+	import { afterNavigate, pushState, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { AppFooter, AppHeader, ConfirmDialog, createFooterStore, TwoPanelShell, type MenuGroup } from 'smithui';
 	import { downloadBlob } from '#lib/browser-download.ts';
@@ -28,6 +28,7 @@
 	let afterDiscard: () => void = () => {};
 	// Kept after another tab deletes the job, so unsaved text stays on screen.
 	let openJob = $state.raw<Job>();
+	let unsaved: Job | undefined;
 	let details = $state<ReturnType<typeof JobDetails>>();
 
 	let ready = $derived(tracker?.status === 'ready');
@@ -69,6 +70,11 @@
 				: [],
 		},
 	]);
+
+	// After a reload the list shows, but the history entry still names the old view.
+	afterNavigate(({ type }) => {
+		if (type === 'enter') void replaceState('', {});
+	});
 
 	onMount(() => {
 		footerStore.loadFromStorage();
@@ -141,9 +147,23 @@
 	}
 
 	function discard() {
-		draft = { ...emptyInput };
+		if (view?.kind === 'add') draft = { ...emptyInput };
+		details?.discard();
 		afterDiscard();
 		return null;
+	}
+
+	function takeUnsaved(id: string) {
+		const text = unsaved?.id === id ? unsaved : undefined;
+		if (text) unsaved = undefined;
+		return text;
+	}
+
+	/** Back closed a job whose text could not be saved, so reopen it and ask. */
+	function reopenUnsaved(text: Job) {
+		unsaved = text;
+		show({ kind: 'job', id: text.id });
+		confirmDiscard(() => history.back());
 	}
 
 	function addJob() {
@@ -267,7 +287,9 @@
 						deleted={!tracker.jobs.some((job) => job.id === openJob?.id)}
 						{today}
 						{tracker}
-						onDeleted={() => history.back()}
+						takeUnsaved={() => takeUnsaved(openJob?.id ?? '')}
+						onUnsaved={reopenUnsaved}
+						onDeleted={closeJob}
 						onClose={() => history.back()}
 					/>
 				{/key}

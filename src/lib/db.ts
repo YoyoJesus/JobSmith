@@ -22,6 +22,11 @@ export interface JobStore {
 	close(): void;
 }
 
+/** Anything written must pass the check used when reading, or it would vanish on the next load. */
+function assertReadable(job: Job): void {
+	if (!isJob(job)) throw new Error('This job is not valid.');
+}
+
 function result<T>(request: IDBRequest<T>): Promise<T> {
 	return new Promise((resolve, reject) => {
 		request.onsuccess = () => resolve(request.result);
@@ -89,9 +94,14 @@ export async function openStore(onVersionChange?: () => void, name = 'jobsmith')
 			const documents = records.filter(isJobDocument);
 			return { documents, unreadable: records.length - documents.length };
 		},
-		addJob: (job) => write((jobs) => void jobs.add(job)),
+		addJob: (job) =>
+			write((jobs) => {
+				assertReadable(job);
+				jobs.add(job);
+			}),
 		updateJob: (job, savedAt) =>
 			write(async (jobs, documents) => {
+				assertReadable(job);
 				const previous = await findJob(jobs, job.id);
 				if (locksResume(previous.stage, job.stage) && !(await findDocument(documents, job.id, 'sent'))) {
 					const working = await findDocument(documents, job.id, 'working');

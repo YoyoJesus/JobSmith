@@ -98,13 +98,17 @@ export function sourceLabel(link: string): string {
 	return known ? known[1] : hostname.replace(/^www\./, '');
 }
 
-export function inputErrors(
-	input: Pick<Job, 'company' | 'role' | 'link'>,
-): Partial<Record<'company' | 'role' | 'link', string>> {
+export type JobErrors = Partial<Record<'company' | 'role' | 'link' | 'deadline' | 'followUp' | 'appliedOn', string>>;
+
+export function inputErrors(input: JobInput & Partial<Pick<Job, 'appliedOn'>>): JobErrors {
+	const badDate = 'Enter a full date with a four-digit year.';
 	return {
 		...(!input.company.trim() && { company: 'Enter a company.' }),
 		...(!input.role.trim() && { role: 'Enter a role.' }),
 		...(normalizeLink(input.link) === null && { link: 'Enter a web address, such as https://example.com/job.' }),
+		...(!isDate(input.deadline) && { deadline: badDate }),
+		...(!isDate(input.followUp) && { followUp: badDate }),
+		...(!isDate(input.appliedOn ?? '') && { appliedOn: badDate }),
 	};
 }
 

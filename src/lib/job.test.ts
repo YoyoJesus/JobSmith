@@ -51,7 +51,7 @@ describe('links', () => {
 });
 
 it('requires a company and role that are not blank', () => {
-	expect(Object.keys(inputErrors({ company: ' ', role: '', link: 'javascript:x' }))).toEqual([
+	expect(Object.keys(inputErrors({ ...input, company: ' ', role: '', link: 'javascript:x' }))).toEqual([
 		'company',
 		'role',
 		'link',
@@ -109,4 +109,9 @@ it('rejects malformed records', () => {
 	const doc = { jobId: 'a', tool: 'resume', kind: 'sent', name: 'a', content: '{}', savedAt: '' };
 	expect(isJobDocument(doc)).toBe(true);
 	expect(isJobDocument({ ...doc, kind: 'draft' })).toBe(false);
+});
+
+it('refuses dates it could not read back', () => {
+	const errors = inputErrors({ ...input, deadline: '20277-01-04', followUp: '2026-02-30', appliedOn: '12026-01-01' });
+	expect(Object.keys(errors)).toEqual(['deadline', 'followUp', 'appliedOn']);
 });

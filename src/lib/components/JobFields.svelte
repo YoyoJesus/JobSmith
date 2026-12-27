@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { inputErrors, STAGE_LABELS, STAGES, type JobInput } from '../job';
+	import { STAGE_LABELS, STAGES, type JobErrors, type JobInput, type Stage } from '../job';
 
 	let {
 		value,
@@ -9,17 +9,27 @@
 		dates,
 	}: {
 		value: JobInput;
-		errors: ReturnType<typeof inputErrors>;
+		errors: JobErrors;
 		onChange: (value: JobInput) => void;
 		/** Extra date fields shown beside the shared ones. */
 		dates?: Snippet;
 	} = $props();
 
 	const id = $props.id();
+	let viaKeyboard = false;
+	let heldStage = $state<Stage>();
+
 	const set = (change: Partial<JobInput>) => onChange({ ...value, ...change });
+
+	// Arrow keys step through every stage, and passing Applied would lock the resume. Wait for the final choice.
+	function applyStage() {
+		viaKeyboard = false;
+		if (heldStage && heldStage !== value.stage) set({ stage: heldStage });
+		heldStage = undefined;
+	}
 </script>
 
-{#snippet error(field: 'company' | 'role' | 'link')}
+{#snippet error(field: 'company' | 'role' | 'link' | 'deadline' | 'followUp')}
 	{#if errors[field]}<p id="{id}-{field}-error" class="mt-1 text-sm text-red-700">{errors[field]}</p>{/if}
 {/snippet}
 
@@ -69,10 +79,16 @@
 		<label for="{id}-stage">Stage</label>
 		<select
 			id="{id}-stage"
-			value={value.stage}
+			value={heldStage ?? value.stage}
+			onpointerdown={() => (viaKeyboard = false)}
+			onkeydown={(event) => {
+				viaKeyboard = true;
+				if (event.key === 'Enter') applyStage();
+			}}
+			onblur={applyStage}
 			onchange={(event) => {
-				const stage = STAGES.find((option) => option === event.currentTarget.value);
-				if (stage) set({ stage });
+				heldStage = STAGES.find((option) => option === event.currentTarget.value);
+				if (!viaKeyboard) applyStage();
 			}}
 		>
 			{#each STAGES as stage (stage)}<option value={stage}>{STAGE_LABELS[stage]}</option>{/each}
@@ -83,18 +99,26 @@
 		<input
 			id="{id}-deadline"
 			type="date"
+			max="9999-12-31"
+			aria-invalid={errors.deadline ? 'true' : undefined}
+			aria-describedby={errors.deadline ? `${id}-deadline-error` : undefined}
 			value={value.deadline}
 			oninput={(event) => set({ deadline: event.currentTarget.value })}
 		/>
+		{@render error('deadline')}
 	</div>
 	<div>
 		<label for="{id}-follow-up">Follow up</label>
 		<input
 			id="{id}-follow-up"
 			type="date"
+			max="9999-12-31"
+			aria-invalid={errors.followUp ? 'true' : undefined}
+			aria-describedby={errors.followUp ? `${id}-followUp-error` : undefined}
 			value={value.followUp}
 			oninput={(event) => set({ followUp: event.currentTarget.value })}
 		/>
+		{@render error('followUp')}
 	</div>
 	{@render dates?.()}
 	<div class="editor-span">

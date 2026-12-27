@@ -70,3 +70,12 @@ it('cancel drops an edit that has not been saved', async () => {
 	await autosave.flush();
 	expect(save).not.toHaveBeenCalled();
 });
+
+it('holds a starting value until asked to save', async () => {
+	const save = vi.fn(async (_: string) => {});
+	const autosave = createAutosave<string>(save, 400, 'A');
+	await vi.advanceTimersByTimeAsync(1000);
+	expect(save).not.toHaveBeenCalled();
+	await autosave.flush();
+	expect(save.mock.calls).toEqual([['A']]);
+});

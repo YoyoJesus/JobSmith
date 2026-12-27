@@ -56,7 +56,7 @@ export class Tracker {
 		const first = this.jobs.length === 0;
 		await this.#open.addJob(job);
 		this.#changed([...this.jobs, job]);
-		if (first) void this.#deps.persist().catch(() => {});
+		if (first) this.#persist();
 		return job;
 	}
 
@@ -116,6 +116,7 @@ export class Tracker {
 		const now = this.#deps.now();
 		noteBackup(this.#deps.storage, now);
 		this.#changed(backup.jobs, now);
+		this.#persist();
 	}
 
 	async clear(): Promise<void> {
@@ -137,6 +138,10 @@ export class Tracker {
 		return this.#store;
 	}
 
+	#persist(): void {
+		void this.#deps.persist().catch(() => {});
+	}
+
 	#changed(jobs: readonly Job[] = this.jobs, now = this.#deps.now()): void {
 		this.jobs = sorted(jobs);
 		noteChange(this.#deps.storage, now);
@@ -150,10 +155,11 @@ export class Tracker {
 	}
 
 	async #reload(): Promise<void> {
-		const [jobs, documents] = [await this.#open.loadJobs(), await this.#open.loadDocuments()];
-		this.jobs = sorted(jobs.jobs);
-		this.unreadable = jobs.unreadable + documents.unreadable;
+		const { jobs, unreadable } = await this.#open.loadJobs();
+		// Set before waiting on resumes, so a save made in the meantime is not overwritten.
+		this.jobs = sorted(jobs);
 		this.backup = backupStatus(this.#deps.storage);
 		this.revision += 1;
+		this.unreadable = unreadable + (await this.#open.loadDocuments()).unreadable;
 	}
 }

@@ -153,3 +153,36 @@ it('saves the current resume as the sent copy and removes a job', async () => {
 	await tracker.remove(job.id);
 	expect(tracker.jobs).toEqual([]);
 });
+
+it('keeps a save that finishes while an update from another tab is loading', async () => {
+	let release = () => {};
+	let slow = false;
+	const { tracker, channel } = setup({
+		open: async (onVersionChange) => {
+			const store = await openStore(onVersionChange, crypto.randomUUID());
+			return {
+				...store,
+				loadDocuments: async (jobId) => {
+					if (slow) await new Promise<void>((resolve) => (release = resolve));
+					return store.loadDocuments(jobId);
+				},
+			};
+		},
+	});
+	await tracker.init();
+	const job = await tracker.add(input);
+	slow = true;
+	channel.onmessage?.(new MessageEvent('message'));
+	await new Promise((resolve) => setTimeout(resolve, 20));
+	await tracker.save({ ...job, notes: 'newest' });
+	release();
+	await new Promise((resolve) => setTimeout(resolve, 20));
+	expect(tracker.jobs[0].notes).toBe('newest');
+});
+
+it('asks for persistent storage after a restore', async () => {
+	const { tracker, deps } = setup();
+	await tracker.init();
+	await tracker.restore({ format: 'jobsmith-backup', version: 1, jobs: [], documents: [] });
+	expect(deps.persist).toHaveBeenCalledTimes(1);
+});

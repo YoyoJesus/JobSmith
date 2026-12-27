@@ -155,3 +155,11 @@ it('steps aside when another tab upgrades the database', async () => {
 	});
 	expect(told).toBe(true);
 });
+
+it('refuses to write a job it could not read back', async () => {
+	const job = make();
+	await store.addJob(job);
+	await expect(store.addJob(make({ followUp: '20277-01-04' }))).rejects.toThrow('not valid');
+	await expect(store.updateJob({ ...job, deadline: '20277-01-04' }, 't')).rejects.toThrow('not valid');
+	expect(await store.loadJobs()).toEqual({ jobs: [job], unreadable: 0 });
+});

@@ -5,8 +5,9 @@ export interface Autosave<T> {
 	cancel(): void;
 }
 
-export function createAutosave<T>(save: (value: T) => Promise<void>, delay = 400): Autosave<T> {
-	let pending: { value: T } | undefined;
+/** `held` is an earlier unsaved value. It waits for `flush` instead of the timer. */
+export function createAutosave<T>(save: (value: T) => Promise<void>, delay = 400, held?: T): Autosave<T> {
+	let pending: { value: T } | undefined = held === undefined ? undefined : { value: held };
 	let running: Promise<void> | undefined;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 

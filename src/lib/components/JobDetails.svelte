@@ -13,6 +13,8 @@
 		deleted,
 		today,
 		tracker,
+		takeUnsaved,
+		onUnsaved,
 		onDeleted,
 		onClose,
 	}: {
@@ -21,15 +23,20 @@
 		deleted: boolean;
 		today: string;
 		tracker: Tracker;
+		/** Returns text that could not be saved when this job was last closed. */
+		takeUnsaved: () => Job | undefined;
+		/** Called when the job was closed, for example with Back, and its text could not be saved. */
+		onUnsaved: (draft: Job) => void;
 		onDeleted: () => void;
 		onClose: () => void;
 	} = $props();
 
 	const id = $props.id();
 	let saved = $state.raw(untrack(() => job));
-	let draft = $state.raw(untrack(() => job));
-	let dirty = $state(false);
-	let saveState = $state<'idle' | 'saving' | 'saved' | 'failed'>('idle');
+	const unsaved = untrack(() => takeUnsaved());
+	let draft = $state.raw(unsaved ?? untrack(() => job));
+	let dirty = $state(unsaved !== undefined);
+	let saveState = $state<'idle' | 'saving' | 'saved' | 'failed'>(unsaved ? 'failed' : 'idle');
 	let confirmOpen = $state(false);
 	let removing = $state(false);
 	let heading = $state<HTMLHeadingElement>();
@@ -38,23 +45,31 @@
 	let invalid = $derived(Object.keys(errors).length > 0);
 	let link = $derived(normalizeLink(draft.link));
 
-	const autosave = createAutosave<Job>(async (value) => {
-		saveState = 'saving';
-		try {
-			// A field that is not valid yet keeps its last good value, so the rest is never held back.
-			saved = await tracker.save({
-				...value,
-				company: value.company.trim() || saved.company,
-				role: value.role.trim() || saved.role,
-				link: normalizeLink(value.link) ?? saved.link,
-			});
-			if (draft === value) dirty = invalid;
-			saveState = 'saved';
-		} catch (error) {
-			saveState = error instanceof JobMissingError ? 'idle' : 'failed';
-			throw error;
-		}
-	});
+	const autosave = createAutosave<Job>(
+		async (value) => {
+			saveState = 'saving';
+			const bad = inputErrors(value);
+			try {
+				// A field that is not valid yet keeps its last good value, so the rest is never held back.
+				saved = await tracker.save({
+					...value,
+					company: value.company.trim() || saved.company,
+					role: value.role.trim() || saved.role,
+					link: normalizeLink(value.link) ?? saved.link,
+					deadline: bad.deadline ? saved.deadline : value.deadline,
+					followUp: bad.followUp ? saved.followUp : value.followUp,
+					appliedOn: bad.appliedOn ? saved.appliedOn : value.appliedOn,
+				});
+				if (draft === value) dirty = invalid;
+				saveState = 'saved';
+			} catch (error) {
+				saveState = error instanceof JobMissingError ? 'idle' : 'failed';
+				throw error;
+			}
+		},
+		undefined,
+		unsaved,
+	);
 
 	const save = () => autosave.flush().catch(() => {});
 
@@ -62,6 +77,10 @@
 	export async function settle(): Promise<boolean> {
 		await save();
 		return deleted || saveState !== 'failed';
+	}
+
+	export function discard(): void {
+		autosave.cancel();
 	}
 
 	// Take in changes from other tabs, but not our own saves, which may differ from what is being typed.
@@ -75,7 +94,11 @@
 	onMount(() => {
 		if (matchMedia('(width < 64rem)').matches) heading?.focus();
 	});
-	onDestroy(() => void save());
+	onDestroy(() => {
+		autosave.flush().catch((error: unknown) => {
+			if (!(error instanceof JobMissingError)) onUnsaved(draft);
+		});
+	});
 
 	function change(next: Job) {
 		draft = next;
@@ -145,9 +168,13 @@
 				<input
 					id="{id}-applied"
 					type="date"
+					max="9999-12-31"
+					aria-invalid={errors.appliedOn ? 'true' : undefined}
+					aria-describedby={errors.appliedOn ? `${id}-applied-error` : undefined}
 					value={draft.appliedOn}
 					oninput={(event) => change({ ...draft, appliedOn: event.currentTarget.value })}
 				/>
+				{#if errors.appliedOn}<p id="{id}-applied-error" class="mt-1 text-sm text-red-700">{errors.appliedOn}</p>{/if}
 			</div>
 		{/snippet}
 	</JobFields>
