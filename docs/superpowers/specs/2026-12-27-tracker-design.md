@@ -1,9 +1,9 @@
 # JobSmith tracker design
 
 Date: 2026-12-27
-Status: awaiting approval
+Status: approved 2026-12-27
 
-Items marked **(call)** are proposals made while writing this up. They have not been discussed yet.
+Items marked **(call)** were proposed while writing this up, and approved with the rest of the design.
 
 ## Why
 
