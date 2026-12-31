@@ -4,10 +4,15 @@ import { extname, join, resolve, sep } from 'node:path';
 
 // Serves the production build with the headers Vercel will send.
 const root = resolve('build');
-const config: { headers: { headers: { key: string; value: string }[] }[] } = JSON.parse(
+const config: { headers: { source: string; headers: { key: string; value: string }[] }[] } = JSON.parse(
 	await readFile('vercel.json', 'utf8'),
 );
-const headers = Object.fromEntries(config.headers[0].headers.map(({ key, value }) => [key, value]));
+const headersFor = (pathname: string) =>
+	Object.fromEntries(
+		config.headers
+			.filter(({ source }) => new RegExp(`^${source}$`).test(pathname))
+			.flatMap((rule) => rule.headers.map(({ key, value }) => [key, value])),
+	);
 const types: Record<string, string> = {
 	'.html': 'text/html',
 	'.js': 'text/javascript',
@@ -18,6 +23,7 @@ const types: Record<string, string> = {
 
 createServer(async (request, response) => {
 	const { pathname } = new URL(request.url ?? '/', 'http://localhost');
+	const headers = headersFor(pathname);
 	const file = join(root, pathname.endsWith('/') ? `${pathname}index.html` : pathname);
 	try {
 		if (!file.startsWith(root + sep)) throw new Error('Outside the build folder');

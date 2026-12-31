@@ -15,6 +15,8 @@ It does not read job postings, send reminders, or sync between devices. Details 
 
 Jobs and resumes are stored in your browser with IndexedDB. There is no account or server, and nothing you write is uploaded.
 
+The hidden `/bridge/` page will let ResumeSmith save a resume straight to a job, inside your browser. It shares only the job's company, role, and current resume, and refuses other sites. ResumeSmith does not use it yet, and it does not work in WebKit, the engine behind Safari. Attaching a backup file works everywhere.
+
 Browser storage is not permanent. Clearing site data removes it, and some browsers delete it after a period without visits. Use **More > Backup / restore** to keep a copy.
 
 ## Develop
