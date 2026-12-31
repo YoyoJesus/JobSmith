@@ -89,6 +89,18 @@
 	}
 </script>
 
+{#snippet editLink(name: string, origin: string)}
+	<!-- The job is named after the #, which browsers do not send to the server. -->
+	<a
+		class="editor-action rounded-md font-medium"
+		href="{origin}/#job={encodeURIComponent(jobId)}"
+		target="_blank"
+		rel="noopener noreferrer"
+	>
+		Edit in {name}<span class="sr-only"> (opens in a new tab)</span>
+	</a>
+{/snippet}
+
 <section class="editor-card" aria-labelledby="{id}-title">
 	<h3 id="{id}-title" class="text-base font-semibold text-gray-900">Resume and signature</h3>
 	<input
@@ -117,15 +129,7 @@
 				</p>
 			{/if}
 			<div class="flex flex-wrap gap-2">
-				<!-- The job is named after the #, which browsers do not send to the server. -->
-				<a
-					class="editor-action rounded-md font-medium"
-					href="https://resume.toolsmith.online/#job={encodeURIComponent(jobId)}"
-					target="_blank"
-					rel="noopener noreferrer"
-				>
-					Edit in ResumeSmith<span class="sr-only"> (opens in a new tab)</span>
-				</a>
+				{@render editLink('ResumeSmith', 'https://resume.toolsmith.online')}
 				{#if working}
 					<button
 						type="button"
@@ -174,9 +178,10 @@
 			{#if signature}
 				<p class="text-sm break-all text-gray-900">{signature.name}</p>
 			{:else}
-				<p class="text-sm text-gray-600">In EmailSmith, choose Export, and attach the file here.</p>
+				<p class="text-sm text-gray-600">Save one here from EmailSmith, or choose Export there and attach the file.</p>
 			{/if}
 			<div class="flex flex-wrap gap-2">
+				{@render editLink('EmailSmith', 'https://email.toolsmith.online')}
 				{#if signature}
 					<button
 						type="button"
