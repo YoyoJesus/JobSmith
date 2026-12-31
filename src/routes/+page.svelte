@@ -5,6 +5,7 @@
 	import { AppFooter, AppHeader, ConfirmDialog, createFooterStore, TwoPanelShell, type MenuGroup } from 'smithui';
 	import { downloadBlob } from '#lib/browser-download.ts';
 	import BackupDialog from '#lib/components/BackupDialog.svelte';
+	import TrackerGuide from '#lib/components/TrackerGuide.svelte';
 	import JobDetails from '#lib/components/JobDetails.svelte';
 	import JobForm from '#lib/components/JobForm.svelte';
 	import JobList from '#lib/components/JobList.svelte';
@@ -13,6 +14,24 @@
 	import { Tracker } from '#lib/tracker.svelte.ts';
 
 	type View = App.PageState['view'];
+
+	const canonical = 'https://jobs.toolsmith.online/';
+	const title = 'Free Job Application Tracker, CSV Export | JobSmith';
+	const description =
+		'Track job applications, deadlines, and follow-ups in your browser. Export your jobs as CSV or back them up with attached files. Free, with no account required.';
+	const socialImage = `${canonical}jobsmith-social.png`;
+	const socialAlt = 'JobSmith job tracker showing a follow-up and jobs grouped by stage.';
+	const application = {
+		'@context': 'https://schema.org',
+		'@type': 'WebApplication',
+		name: 'JobSmith',
+		url: canonical,
+		description,
+		applicationCategory: 'BusinessApplication',
+		image: socialImage,
+		isAccessibleForFree: true,
+		offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+	};
 
 	const footerStore = createFooterStore('jobsmith-footer-hidden');
 
@@ -222,6 +241,27 @@
 	}
 </script>
 
+<svelte:head>
+	<title>{title}</title>
+	<meta name="description" content={description} />
+	<link rel="canonical" href={canonical} />
+	<meta property="og:type" content="website" />
+	<meta property="og:site_name" content="JobSmith" />
+	<meta property="og:title" content={title} />
+	<meta property="og:description" content={description} />
+	<meta property="og:url" content={canonical} />
+	<meta property="og:image" content={socialImage} />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta property="og:image:alt" content={socialAlt} />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:title" content={title} />
+	<meta name="twitter:description" content={description} />
+	<meta name="twitter:image" content={socialImage} />
+	<meta name="twitter:image:alt" content={socialAlt} />
+	{@html `<script type="application/ld+json">${JSON.stringify(application).replaceAll('<', '\\u003c')}</script>`}
+</svelte:head>
+
 <svelte:window {onbeforeunload} />
 
 {#snippet notice(text: string)}
@@ -231,7 +271,7 @@
 <TwoPanelShell mobilePanel={view ? 'right' : 'left'}>
 	{#snippet header()}
 		<AppHeader
-			title="JobSmith"
+			title="JobSmith: Job application tracker"
 			{menu}
 			bind:menuButton
 			primary={{ label: 'Add job', onSelect: addJob, disabled: !ready }}
@@ -322,7 +362,7 @@
 				<!-- Each middot shows only at widths where the item after it stays on the same line. -->
 				<span aria-hidden="true" class="hidden text-gray-300 sm:inline">&middot;</span>
 				<p class="w-full sm:w-auto">
-					Part of <a href="https://toolsmith.online" target="_blank" rel="noopener noreferrer">Toolsmith</a>, by
+					Part of <a href="https://www.toolsmith.online/" target="_blank" rel="noopener noreferrer">Toolsmith</a>, by
 					<a href="https://asternberg.xyz" target="_blank" rel="noopener noreferrer">Austin Sternberg</a>
 				</p>
 				<span aria-hidden="true" class="hidden text-gray-300 min-[1120px]:inline">&middot;</span>
@@ -333,6 +373,8 @@
 		</AppFooter>
 	{/snippet}
 </TwoPanelShell>
+
+<TrackerGuide />
 
 <ConfirmDialog
 	bind:open={discardOpen}

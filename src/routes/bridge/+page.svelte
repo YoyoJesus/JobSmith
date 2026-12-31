@@ -25,6 +25,7 @@
 </script>
 
 <svelte:head>
+	<title>JobSmith file bridge</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

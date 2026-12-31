@@ -1,6 +1,6 @@
 # JobSmith
 
-A job application tracker for [Toolsmith](https://toolsmith.online). It shows what you are applying to, what is due next, and which resume you sent.
+[JobSmith](https://jobs.toolsmith.online/) is a free job application tracker from [Toolsmith](https://www.toolsmith.online/). It shows what you are applying to, what is due next, and which resume you sent.
 
 ## What it does
 
