@@ -72,9 +72,19 @@ export const saved = (page: Page) => expect(page.getByText('Saved', { exact: tru
 
 export const resume = (label: string) => `{"format":"resumesmith-backup", "label":"${label} \u00e9"}\n`;
 
-export async function attach(page: Page, label: string, content = resume(label)) {
+export const signature = (label: string) => `{"format":"emailsmith-signature", "label":"${label}"}\n`;
+
+export async function attach(
+	page: Page,
+	label: string,
+	content = resume(label),
+	tool: 'resume' | 'signature' = 'resume',
+) {
 	const file = { name: `${label}.json`, mimeType: 'application/json', buffer: Buffer.from(content) };
-	await page.locator('section input[type=file]').setInputFiles(file);
+	await page
+		.locator('section input[type=file]')
+		.nth(tool === 'resume' ? 0 : 1)
+		.setInputFiles(file);
 }
 
 export async function download(page: Page, action: () => Promise<unknown>) {

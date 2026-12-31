@@ -7,15 +7,16 @@ A job application tracker for [Toolsmith](https://toolsmith.online). It shows wh
 - Tracks each job through Saved, Applying, Applied, Interview, Offer, and Closed.
 - Lists upcoming deadlines and follow-ups, with overdue ones marked.
 - Attaches a [ResumeSmith](https://resume.toolsmith.online) backup to a job, and keeps an unchanged copy when the job moves to Applied.
+- Attaches an [EmailSmith](https://email.toolsmith.online) signature to a job.
 - Exports jobs as CSV, and backs up or restores everything as JSON.
 
 It does not read job postings, send reminders, or sync between devices. Details are typed or pasted by hand.
 
 ## Your data
 
-Jobs and resumes are stored in your browser with IndexedDB. There is no account or server, and nothing you write is uploaded.
+Jobs and attached files are stored in your browser with IndexedDB. There is no account or server, and nothing you write is uploaded.
 
-The hidden `/bridge/` page will let ResumeSmith save a resume straight to a job, inside your browser. It shares only the job's company, role, and current resume, and refuses other sites. ResumeSmith does not use it yet, and it does not work in WebKit, the engine behind Safari. Attaching a backup file works everywhere.
+The hidden `/bridge/` page will let ResumeSmith and EmailSmith save straight to a job, inside your browser. It gives each tool only the job's company, role, and that tool's current file, and refuses other sites. It does not work in WebKit, the engine behind Safari. Attaching a file works everywhere.
 
 Browser storage is not permanent. Clearing site data removes it, and some browsers delete it after a period without visits. Use **More > Backup / restore** to keep a copy.
 

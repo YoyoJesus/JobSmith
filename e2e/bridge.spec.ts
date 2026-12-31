@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addButton, addJob, resume } from './helpers';
+import { addButton, addJob, resume, signature } from './helpers';
 
 const JOBSMITH = 'https://jobs.toolsmith.online';
 
@@ -61,6 +61,25 @@ test('ResumeSmith can save to a job that is open, or is told it cannot', async (
 		id: 2,
 		ok: true,
 		job: { company: 'Acme', role: 'Developer', resume: { name: 'cv.json', content: resume('A') } },
+	});
+});
+
+test('EmailSmith can save a signature, but not read the resume', async ({ page, context, browserName }) => {
+	test.skip(browserName === 'webkit', 'WebKit gives the embedded page separate storage.');
+	await page.goto(JOBSMITH);
+	await expect(addButton(page)).toBeEnabled();
+	await addJob(page, { company: 'Acme' });
+	const jobId = await page.locator('[data-job]').first().getAttribute('data-job');
+
+	const tool = await context.newPage();
+	expect(await frameBridge(tool, 'https://email.toolsmith.online')).toBe(true);
+	const content = signature('S');
+	expect(await ask(tool, { id: 1, type: 'save', jobId, name: 'work.json', content })).toEqual({ id: 1, ok: true });
+	await expect(page.getByText('work.json')).toBeVisible();
+	expect(await ask(tool, { id: 2, type: 'load', jobId })).toEqual({
+		id: 2,
+		ok: true,
+		job: { company: 'Acme', role: 'Developer', signature: { name: 'work.json', content } },
 	});
 });
 

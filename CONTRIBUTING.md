@@ -29,13 +29,13 @@ Use npm and the committed `package-lock.json`. You need Node.js 22.18 or later; 
 **Architecture**
 
 - JobSmith is a prerendered static site. No server routes, database server, or backend.
-- Jobs and resumes are stored in IndexedDB. Backup reminder dates and text not yet saved when a page closes use `localStorage`.
+- Jobs and attached files are stored in IndexedDB. Backup reminder dates and text not yet saved when a page closes use `localStorage`.
 - `/bridge/` is the only page other sites may frame. Its allowed tools are listed in `src/lib/bridge.ts` and `vercel.json`.
 
 **Privacy**
 
 - Nothing the user enters leaves the browser. Browser tests fail on any request to another site.
-- Restored backups and resumes, attached or sent through the bridge, are untrusted. Check their format, and keep the 2 MB resume limit.
+- Restored backups and files, attached or sent through the bridge, are untrusted. Check their format, and keep the 2 MB file limit.
 - Browser storage is not permanent or secure storage. Do not describe it that way.
 - Keep limits and privacy claims in sync across code, tests, and the README.
 

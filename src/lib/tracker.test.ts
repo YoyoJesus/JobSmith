@@ -105,9 +105,9 @@ it('backs up, clears and restores everything', async () => {
 	const { tracker, deps } = setup();
 	await tracker.init();
 	const job = await tracker.add(input);
-	await tracker.attach(job.id, resume('A'));
+	await tracker.attach(job.id, 'resume', resume('A'));
 	await tracker.save({ ...job, stage: 'applied', appliedOn: '2026-12-27' });
-	await tracker.attach(job.id, resume('B'));
+	await tracker.attach(job.id, 'resume', resume('B'));
 	const jobs = tracker.jobs;
 	const documents = await tracker.documents(job.id);
 	expect(documents.map((doc) => [doc.kind, doc.name])).toEqual([
@@ -146,7 +146,7 @@ it('saves the current resume as the sent copy and removes a job', async () => {
 	const { tracker } = setup();
 	await tracker.init();
 	const job = await tracker.add({ ...input, stage: 'applied' });
-	await tracker.attach(job.id, resume('A'));
+	await tracker.attach(job.id, 'resume', resume('A'));
 	await tracker.markSent(job.id);
 	expect((await tracker.documents(job.id)).map((doc) => doc.kind)).toEqual(['sent', 'working']);
 	expect(tracker.exportCsv()).toContain('Acme,Intern');
@@ -198,7 +198,7 @@ describe('text that was not saved before the page closed', () => {
 		const first = setup();
 		await first.tracker.init();
 		const job = await first.tracker.add(input);
-		await first.tracker.attach(job.id, resume('A'));
+		await first.tracker.attach(job.id, 'resume', resume('A'));
 		first.tracker.stash({ ...job, notes: 'typed late', stage: 'applied' });
 		const tracker = await reopen(first);
 		expect(tracker.jobs[0]).toMatchObject({ notes: 'typed late', stage: 'applied' });

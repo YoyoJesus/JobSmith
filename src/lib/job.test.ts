@@ -109,6 +109,9 @@ it('rejects malformed records', () => {
 	const doc = { jobId: 'a', tool: 'resume', kind: 'sent', name: 'a', content: '{}', savedAt: '' };
 	expect(isJobDocument(doc)).toBe(true);
 	expect(isJobDocument({ ...doc, kind: 'draft' })).toBe(false);
+	expect(isJobDocument({ ...doc, tool: 'other' })).toBe(false);
+	expect(isJobDocument({ ...doc, tool: 'signature', kind: 'working' })).toBe(true);
+	expect(isJobDocument({ ...doc, tool: 'signature' })).toBe(false);
 });
 
 it('refuses dates it could not read back', () => {

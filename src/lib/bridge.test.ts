@@ -1,9 +1,9 @@
 import 'fake-indexeddb/auto';
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
-import { MAX_RESUME_BYTES } from './backup';
+import { MAX_DOCUMENT_BYTES } from './backup';
 import { LAST_CHANGE_KEY } from './backup-status';
-import { answer, BRIDGE_ORIGINS } from './bridge';
+import { answer, BRIDGE_TOOLS } from './bridge';
 import { openStore } from './db';
 import { createJob, emptyInput } from './job';
 import { memoryStorage } from './test-storage';
@@ -28,10 +28,14 @@ async function setup() {
 it('saves a resume that can be loaded again, sharing nothing else about the job', async () => {
 	const { job, deps, save } = await setup();
 	const load = { id: 2, type: 'load', jobId: job.id };
-	expect(await answer(load, deps)).toEqual({ id: 2, ok: true, job: { company: 'Acme', role: 'Intern', resume: null } });
+	expect(await answer(load, 'resume', deps)).toEqual({
+		id: 2,
+		ok: true,
+		job: { company: 'Acme', role: 'Intern', resume: null },
+	});
 	expect(deps.channel.postMessage).not.toHaveBeenCalled();
-	expect(await answer(save, deps)).toEqual({ id: 1, ok: true });
-	expect(await answer(load, deps)).toEqual({
+	expect(await answer(save, 'resume', deps)).toEqual({ id: 1, ok: true });
+	expect(await answer(load, 'resume', deps)).toEqual({
 		id: 2,
 		ok: true,
 		job: { company: 'Acme', role: 'Intern', resume: { name: 'cv.json', content } },
@@ -42,9 +46,9 @@ it('saves a resume that can be loaded again, sharing nothing else about the job'
 
 it('never changes the sent copy', async () => {
 	const { store, job, deps, save } = await setup();
-	await answer(save, deps);
+	await answer(save, 'resume', deps);
 	await store.copyWorkingToSent(job.id, now.toISOString());
-	await answer({ ...save, content: '{"format":"resumesmith-backup","label":"new"}' }, deps);
+	await answer({ ...save, content: '{"format":"resumesmith-backup","label":"new"}' }, 'resume', deps);
 	const { documents } = await store.loadDocuments(job.id);
 	expect(documents.find((document) => document.kind === 'sent')?.content).toBe(content);
 	expect(documents.find((document) => document.kind === 'working')?.content).toContain('new');
@@ -52,7 +56,7 @@ it('never changes the sent copy', async () => {
 
 it.each([
 	['a missing job', { jobId: 'gone' }, 'could not find this job'],
-	['a large resume', { content: ' '.repeat(MAX_RESUME_BYTES + 1) }, '2 MB limit'],
+	['a large resume', { content: ' '.repeat(MAX_DOCUMENT_BYTES + 1) }, '2 MB limit'],
 	['invalid JSON', { content: '{' }, 'not valid JSON'],
 	['another format', { content: '{"format":"other"}' }, 'not a ResumeSmith backup'],
 	['content that is not text', { content: { format: 'resumesmith-backup' } }, 'request is not valid'],
@@ -60,7 +64,7 @@ it.each([
 	['an unknown action', { type: 'delete' }, 'request is not valid'],
 ])('refuses %s without saving', async (_, change, error) => {
 	const { store, deps, save } = await setup();
-	expect(await answer({ ...save, ...change }, deps)).toEqual({
+	expect(await answer({ ...save, ...change }, 'resume', deps)).toEqual({
 		id: 1,
 		ok: false,
 		error: expect.stringContaining(error),
@@ -72,9 +76,9 @@ it.each([
 
 it('answers messages of the wrong shape and storage that will not open', async () => {
 	const { deps, save } = await setup();
-	expect(await answer(null, deps)).toMatchObject({ ok: false, error: 'This request is not valid.' });
+	expect(await answer(null, 'resume', deps)).toMatchObject({ ok: false, error: 'This request is not valid.' });
 	const open = () => Promise.reject(new DOMException('blocked', 'SecurityError'));
-	expect(await answer(save, { ...deps, open })).toMatchObject({
+	expect(await answer(save, 'resume', { ...deps, open })).toMatchObject({
 		ok: false,
 		error: "Could not use JobSmith's storage in this browser.",
 	});
@@ -87,6 +91,23 @@ it('lets only the listed tools frame the bridge', () => {
 	const values = headers.flatMap((rule) => rule.headers).filter(({ key }) => key === 'Content-Security-Policy');
 	expect(values.map(({ value }) => value)).toEqual([
 		"frame-ancestors 'none'",
-		`frame-ancestors ${BRIDGE_ORIGINS.join(' ')}`,
+		`frame-ancestors ${Object.keys(BRIDGE_TOOLS).join(' ')}`,
 	]);
+});
+
+it('gives each tool only its own kind of document', async () => {
+	const { store, job, deps, save } = await setup();
+	const signature = { ...save, name: 'work.json', content: '{"format":"emailsmith-signature"}' };
+	await answer(save, 'resume', deps);
+	expect(await answer(save, 'signature', deps)).toMatchObject({
+		ok: false,
+		error: 'This file is not an EmailSmith signature.',
+	});
+	expect(await answer(signature, 'signature', deps)).toEqual({ id: 1, ok: true });
+	expect(await answer({ id: 2, type: 'load', jobId: job.id }, 'signature', deps)).toEqual({
+		id: 2,
+		ok: true,
+		job: { company: 'Acme', role: 'Intern', signature: { name: signature.name, content: signature.content } },
+	});
+	expect((await store.loadDocuments()).documents).toHaveLength(2);
 });

@@ -1,5 +1,5 @@
 import { removeOwnedStorageKeys } from 'smithui';
-import { readResumeFile, serializeBackup, type Backup } from './backup';
+import { readDocumentFile, serializeBackup, type Backup } from './backup';
 import {
 	backupStatus,
 	LAST_BACKUP_KEY,
@@ -10,7 +10,7 @@ import {
 } from './backup-status';
 import { toCsv } from './csv';
 import type { JobStore } from './db';
-import { createJob, isJob, isRecord, type Job, type JobDocument, type JobInput } from './job';
+import { createJob, isJob, isRecord, type Job, type JobDocument, type JobInput, type Tool } from './job';
 
 /** Text a closing page had no time to save, kept until the next visit. */
 const UNSAVED_PREFIX = 'jobsmith-unsaved-';
@@ -100,9 +100,9 @@ export class Tracker {
 		return (await this.#open.loadDocuments(jobId)).documents;
 	}
 
-	async attach(jobId: string, file: File): Promise<void> {
-		const resume = await readResumeFile(file);
-		await this.#open.putWorking(jobId, resume, this.#deps.now().toISOString());
+	async attach(jobId: string, tool: Tool, file: File): Promise<void> {
+		const document = await readDocumentFile(tool, file);
+		await this.#open.putWorking(jobId, tool, document, this.#deps.now().toISOString());
 		this.#changed();
 	}
 

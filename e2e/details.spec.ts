@@ -12,6 +12,7 @@ import {
 	resume,
 	row,
 	saved,
+	signature,
 	test,
 	toList,
 } from './helpers';
@@ -216,4 +217,19 @@ test('deleting a job returns to the list', async ({ page }) => {
 	await confirmDialog(page).getByRole('button', { name: 'Delete job' }).click();
 	await expect(page.getByText('Keep track of the jobs')).toBeVisible();
 	if (!isPhone(page)) await expect(page.getByText('Select a job to see its details.')).toBeVisible();
+});
+
+test('keeps an email signature beside the resume', async ({ page }) => {
+	await attach(page, 'wrong', resume('A'), 'signature');
+	await expect(page.getByText('not an EmailSmith signature')).toBeVisible();
+	await attach(page, 'S', signature('S'), 'signature');
+	await expect(page.getByText('S.json')).toBeVisible();
+	await page.getByLabel('Stage').selectOption('applied');
+	await saved(page);
+	// A signature alone must not become the sent resume.
+	await expect(page.getByRole('button', { name: 'Download sent copy' })).toBeHidden();
+	await expect(page.getByRole('button', { name: 'Attach ResumeSmith backup' })).toBeVisible();
+	const current = page.getByRole('button', { name: 'Download email signature' });
+	expect(await download(page, () => current.click())).toEqual({ name: 'S.json', text: signature('S') });
+	await expect(page.getByRole('button', { name: 'Replace email signature' })).toBeVisible();
 });
