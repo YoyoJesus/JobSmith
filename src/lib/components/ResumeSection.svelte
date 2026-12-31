@@ -113,10 +113,19 @@
 				<p class="text-sm break-all text-gray-900">{working.name}</p>
 			{:else}
 				<p class="text-sm text-gray-600">
-					In ResumeSmith, choose More, then Backup / restore, and download a backup to attach here.
+					Save one here from ResumeSmith, or choose More, then Backup / restore there, and attach the backup.
 				</p>
 			{/if}
 			<div class="flex flex-wrap gap-2">
+				<!-- The job is named after the #, which browsers do not send to the server. -->
+				<a
+					class="editor-action rounded-md font-medium"
+					href="https://resume.toolsmith.online/#job={encodeURIComponent(jobId)}"
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					Edit in ResumeSmith<span class="sr-only"> (opens in a new tab)</span>
+				</a>
 				{#if working}
 					<button
 						type="button"

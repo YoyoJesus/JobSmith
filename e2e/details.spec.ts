@@ -219,6 +219,13 @@ test('deleting a job returns to the list', async ({ page }) => {
 	if (!isPhone(page)) await expect(page.getByText('Select a job to see its details.')).toBeVisible();
 });
 
+test('links to ResumeSmith with the job in the fragment', async ({ page }) => {
+	const jobId = await page.locator('[data-job]').first().getAttribute('data-job');
+	const link = page.getByRole('link', { name: 'Edit in ResumeSmith' });
+	await expect(link).toHaveAttribute('href', `https://resume.toolsmith.online/#job=${jobId}`);
+	await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+});
+
 test('keeps an email signature beside the resume', async ({ page }) => {
 	await attach(page, 'wrong', resume('A'), 'signature');
 	await expect(page.getByText('not an EmailSmith signature')).toBeVisible();
