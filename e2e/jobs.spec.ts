@@ -4,6 +4,9 @@ test.beforeEach(({ page }) => openApp(page));
 
 test('checks required fields and focuses the first one', async ({ page }) => {
 	await addButton(page).click();
+	await expect(page.getByRole('region', { name: 'Application', exact: true })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Dates', exact: true })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Notes', exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Save job' }).click();
 	await expect(page.getByText('Enter a company.')).toBeVisible();
 	await expect(page.getByText('Enter a role.')).toBeVisible();

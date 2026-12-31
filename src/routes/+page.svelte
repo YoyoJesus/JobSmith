@@ -271,7 +271,8 @@
 <TwoPanelShell mobilePanel={view ? 'right' : 'left'}>
 	{#snippet header()}
 		<AppHeader
-			title="JobSmith: Job application tracker"
+			brand="JobSmith"
+			title="Job application tracker"
 			{menu}
 			bind:menuButton
 			primary={{ label: 'Add job', onSelect: addJob, disabled: !ready }}
@@ -350,7 +351,13 @@
 	{/snippet}
 
 	{#snippet footer()}
-		<AppFooter hidden={$footerStore} onHide={toggleFooter} name="JobSmith" version={__APP_VERSION__}>
+		<AppFooter
+			hidden={$footerStore}
+			onHide={toggleFooter}
+			name="JobSmith"
+			version={__APP_VERSION__}
+			repoUrl="https://github.com/YoyoJesus/JobSmith"
+		>
 			<span>
 				Part of <a href="https://www.toolsmith.online/" target="_blank" rel="noopener noreferrer">Toolsmith</a>, by
 				<a href="https://asternberg.xyz" target="_blank" rel="noopener noreferrer">Austin Sternberg</a>

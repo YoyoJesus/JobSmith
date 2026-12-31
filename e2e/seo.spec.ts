@@ -8,7 +8,8 @@ test.describe('prerendered pages', () => {
 	test('includes the tracker guide and search and share metadata', async ({ page, request }) => {
 		await page.goto('/');
 		await expect(page).toHaveTitle('Free Job Application Tracker, CSV Export | JobSmith');
-		await expect(page.getByRole('heading', { level: 1 })).toHaveText('JobSmith: Job application tracker');
+		await expect(page.locator('header p')).toHaveText('JobSmith');
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Job application tracker');
 		await expect(page.getByRole('heading', { name: 'How to track your job applications' })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Frequently asked questions' })).toBeVisible();
 		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', home);
