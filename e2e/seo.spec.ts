@@ -65,7 +65,7 @@ test('keeps the Toolsmith link available when the app footer is hidden', async (
 	await openApp(page);
 	await chooseMenu(page, /Hide footer/);
 	await expect(page.getByRole('contentinfo')).toBeHidden();
-	const moreTools = page.getByRole('link', { name: 'More free tools from Toolsmith' });
+	const moreTools = page.getByRole('link', { name: 'More free tools' });
 	await expect(moreTools).toHaveAttribute('href', 'https://www.toolsmith.online/');
 	await moreTools.scrollIntoViewIfNeeded();
 	await expect(moreTools).toBeInViewport();
