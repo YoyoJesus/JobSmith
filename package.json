@@ -36,6 +36,6 @@
 		"vitest": "^5.1.2"
 	},
 	"dependencies": {
-		"smithui": "file:vendor/smithui-0.2.1.tgz"
+		"smithui": "file:vendor/smithui-0.3.0.tgz"
 	}
 }
