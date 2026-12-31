@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { MAX_RESUME_BYTES, parseBackup, readResumeFile, serializeBackup } from './backup';
+import { MAX_DOCUMENT_BYTES, parseBackup, readDocumentFile, serializeBackup } from './backup';
 import type { Job, JobDocument } from './job';
 
 const job: Job = {
@@ -33,14 +33,22 @@ it.each([
 
 it('keeps a resume file exactly as received', async () => {
 	const content = '{ "format": "resumesmith-backup",  "version": 1 }';
-	expect(await readResumeFile(new File([content], 'acme.json'))).toEqual({ name: 'acme.json', content });
+	expect(await readDocumentFile('resume', new File([content], 'acme.json'))).toEqual({ name: 'acme.json', content });
 });
 
 it.each([
-	['too large', new File(['x'.repeat(MAX_RESUME_BYTES + 1)], 'big.json'), /2 MB/],
+	['too large', new File(['x'.repeat(MAX_DOCUMENT_BYTES + 1)], 'big.json'), /2 MB/],
 	['not JSON', new File(['{'], 'bad.json'), /not valid JSON/],
 	['null', new File(['null'], 'null.json'), /not a ResumeSmith backup/],
 	['another format', new File(['{"format":"other"}'], 'other.json'), /not a ResumeSmith backup/],
 ])('refuses a resume file that is %s', async (_, file, message) => {
-	await expect(readResumeFile(file)).rejects.toThrow(message);
+	await expect(readDocumentFile('resume', file)).rejects.toThrow(message);
+});
+
+it('checks a signature against its own format', async () => {
+	const signature = new File(['{"format":"emailsmith-signature"}'], 'work.json');
+	expect(await readDocumentFile('signature', signature)).toMatchObject({ name: 'work.json' });
+	await expect(readDocumentFile('resume', signature)).rejects.toThrow('not a ResumeSmith backup');
+	const resume = new File(['{"format":"resumesmith-backup"}'], 'cv.json');
+	await expect(readDocumentFile('signature', resume)).rejects.toThrow('not an EmailSmith signature');
 });

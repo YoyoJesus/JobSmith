@@ -33,7 +33,7 @@ async function contents(jobId?: string) {
 it('locks the sent copy when a job moves to Applied', async () => {
 	const job = make();
 	await store.addJob(job);
-	await store.putWorking(job.id, file('A'), 't1');
+	await store.putWorking(job.id, 'resume', file('A'), 't1');
 	await store.updateJob({ ...job, stage: 'applied' }, 't2');
 	const { documents } = await store.loadDocuments(job.id);
 	expect(documents.find((doc) => doc.kind === 'sent')).toEqual({
@@ -50,9 +50,9 @@ it('locks the sent copy when a job moves to Applied', async () => {
 it('later edits leave the sent copy alone', async () => {
 	const job = make();
 	await store.addJob(job);
-	await store.putWorking(job.id, file('A'), 't');
+	await store.putWorking(job.id, 'resume', file('A'), 't');
 	await store.updateJob({ ...job, stage: 'applied' }, 't');
-	await store.putWorking(job.id, file('B'), 't');
+	await store.putWorking(job.id, 'resume', file('B'), 't');
 	await store.updateJob(job, 't');
 	await store.updateJob({ ...job, stage: 'applied' }, 't');
 	expect(await contents(job.id)).toEqual({ sent: 'A', working: 'B' });
@@ -68,9 +68,9 @@ it('does not lock when there is no working resume', async () => {
 it('replaces the sent copy only on request', async () => {
 	const job = make();
 	await store.addJob(job);
-	await store.putWorking(job.id, file('A'), 't');
+	await store.putWorking(job.id, 'resume', file('A'), 't');
 	await store.copyWorkingToSent(job.id, 't');
-	await store.putWorking(job.id, file('B'), 't');
+	await store.putWorking(job.id, 'resume', file('B'), 't');
 	expect(await contents(job.id)).toEqual({ sent: 'A', working: 'B' });
 	await store.copyWorkingToSent(job.id, 't');
 	expect(await contents(job.id)).toEqual({ sent: 'B', working: 'B' });
@@ -80,7 +80,7 @@ it('deletes a job with its resumes', async () => {
 	const [gone, kept] = [make(), make({ company: 'Kept' })];
 	for (const job of [gone, kept]) {
 		await store.addJob(job);
-		await store.putWorking(job.id, file(job.company), 't');
+		await store.putWorking(job.id, 'resume', file(job.company), 't');
 		await store.copyWorkingToSent(job.id, 't');
 	}
 	await store.deleteJob(gone.id);
@@ -93,7 +93,7 @@ it('does not bring back a deleted job', async () => {
 	await store.addJob(job);
 	await store.deleteJob(job.id);
 	await expect(store.updateJob(job, 't')).rejects.toBeInstanceOf(JobMissingError);
-	await expect(store.putWorking(job.id, file('A'), 't')).rejects.toBeInstanceOf(JobMissingError);
+	await expect(store.putWorking(job.id, 'resume', file('A'), 't')).rejects.toBeInstanceOf(JobMissingError);
 	expect((await store.loadJobs()).jobs).toEqual([]);
 	expect(await contents()).toEqual({});
 });
@@ -101,7 +101,7 @@ it('does not bring back a deleted job', async () => {
 it('keeps current data when a restore fails', async () => {
 	const job = make();
 	await store.addJob(job);
-	await store.putWorking(job.id, file('A'), 't');
+	await store.putWorking(job.id, 'resume', file('A'), 't');
 	const broken = { ...make(), notes: () => {} } as unknown as Job;
 	await expect(store.replaceAll([make(), broken], [])).rejects.toThrow();
 	expect((await store.loadJobs()).jobs).toEqual([job]);
@@ -111,7 +111,7 @@ it('keeps current data when a restore fails', async () => {
 it('restores everything', async () => {
 	const old = make();
 	await store.addJob(old);
-	await store.putWorking(old.id, file('old'), 't');
+	await store.putWorking(old.id, 'resume', file('old'), 't');
 	const job = make({ company: 'New' });
 	const doc = { jobId: job.id, tool: 'resume', kind: 'sent', name: 'n', content: 'new', savedAt: 't' } as const;
 	await store.replaceAll([job], [doc]);
@@ -135,7 +135,7 @@ it('counts unreadable records without deleting them', async () => {
 it('clears both stores', async () => {
 	const job = make();
 	await store.addJob(job);
-	await store.putWorking(job.id, file('A'), 't');
+	await store.putWorking(job.id, 'resume', file('A'), 't');
 	await store.clear();
 	expect((await store.loadJobs()).jobs).toEqual([]);
 	expect(await contents()).toEqual({});
@@ -167,7 +167,7 @@ it('refuses to write a job it could not read back', async () => {
 it('undoes the locked resume when the stage change cannot be saved', async () => {
 	const job = make();
 	await store.addJob(job);
-	await store.putWorking(job.id, file('A'), 't');
+	await store.putWorking(job.id, 'resume', file('A'), 't');
 	const put = IDBObjectStore.prototype.put;
 	const written: string[] = [];
 	vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value: unknown) {
@@ -180,4 +180,18 @@ it('undoes the locked resume when the stage change cannot be saved', async () =>
 	expect(written).toEqual(['documents', 'jobs']);
 	expect(await contents(job.id)).toEqual({ working: 'A' });
 	expect((await store.loadJobs()).jobs).toEqual([job]);
+});
+
+it('keeps a signature apart from the resume, and never locks it', async () => {
+	const job = make();
+	await store.addJob(job);
+	await store.putWorking(job.id, 'signature', file('S'), 't');
+	await store.updateJob({ ...job, stage: 'applied' }, 't');
+	await expect(store.copyWorkingToSent(job.id, 't')).rejects.toThrow('no resume');
+	await store.putWorking(job.id, 'resume', file('A'), 't');
+	const { documents } = await store.loadDocuments(job.id);
+	expect(documents.map(({ tool, kind, content }) => [tool, kind, content])).toEqual([
+		['resume', 'working', file('A').content],
+		['signature', 'working', file('S').content],
+	]);
 });

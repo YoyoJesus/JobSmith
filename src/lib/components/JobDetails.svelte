@@ -223,5 +223,5 @@
 {/if}
 
 <ConfirmDialog bind:open={confirmOpen} title="Delete this job?" confirmLabel="Delete job" onConfirm={remove}>
-	<p>This also deletes its saved resumes.</p>
+	<p>This also deletes its attached files.</p>
 </ConfirmDialog>

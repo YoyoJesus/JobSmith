@@ -58,7 +58,7 @@
 						{ label: 'Export CSV', hint: 'A list of your jobs for a spreadsheet', onSelect: exportCsv },
 						{
 							label: 'Backup / restore',
-							hint: 'Download or restore jobs and resumes',
+							hint: 'Download or restore jobs and attached files',
 							onSelect: () => (backupOpen = true),
 						},
 						{
@@ -327,7 +327,7 @@
 				</p>
 				<span aria-hidden="true" class="hidden text-gray-300 min-[1120px]:inline">&middot;</span>
 				<p class="w-full min-[1120px]:w-auto">
-					Your jobs and resumes are saved in this browser. Nothing you write is uploaded.
+					Your jobs and attached files are saved in this browser. Nothing you write is uploaded.
 				</p>
 			</div>
 		</AppFooter>
@@ -344,7 +344,9 @@
 </ConfirmDialog>
 
 <ConfirmDialog bind:open={clearOpen} title="Delete all data?" confirmLabel="Delete all data" onConfirm={clearAll}>
-	<p>This permanently deletes every job and resume saved in this browser. Download a backup first to keep a copy.</p>
+	<p>
+		This permanently deletes every job and attached file saved in this browser. Download a backup first to keep a copy.
+	</p>
 	{#if tracker?.unreadable}<p>Saved records that could not be read will also be deleted.</p>{/if}
 </ConfirmDialog>
 

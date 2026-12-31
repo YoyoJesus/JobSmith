@@ -10,6 +10,6 @@ Expect an acknowledgment within seven days. Please allow time for a fix before d
 
 ## Boundaries
 
-- JobSmith is a static app with no server routes. Jobs and resumes stay in the browser.
-- Restored backups and attached resumes are untrusted. Both must pass a format check, and resumes have a 2 MB limit.
+- JobSmith is a static app with no server routes. Jobs and attached files stay in the browser.
+- Restored backups and attached files are untrusted. Both must pass a format check, and attached files have a 2 MB limit.
 - Browser storage is convenience storage, not a vault.

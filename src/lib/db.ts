@@ -1,4 +1,4 @@
-import { isJob, isJobDocument, locksResume, type Job, type JobDocument } from './job';
+import { isJob, isJobDocument, locksResume, type Job, type JobDocument, type Tool } from './job';
 
 const VERSION = 1;
 
@@ -15,7 +15,7 @@ export interface JobStore {
 	addJob(job: Job): Promise<void>;
 	updateJob(job: Job, savedAt: string): Promise<void>;
 	deleteJob(id: string): Promise<void>;
-	putWorking(jobId: string, file: { name: string; content: string }, savedAt: string): Promise<void>;
+	putWorking(jobId: string, tool: Tool, file: { name: string; content: string }, savedAt: string): Promise<void>;
 	copyWorkingToSent(jobId: string, savedAt: string): Promise<void>;
 	replaceAll(jobs: readonly Job[], documents: readonly JobDocument[]): Promise<void>;
 	clear(): Promise<void>;
@@ -114,10 +114,10 @@ export async function openStore(onVersionChange?: () => void, name = 'jobsmith')
 				jobs.delete(id);
 				for (const key of await result(documents.index('jobId').getAllKeys(id))) documents.delete(key);
 			}),
-		putWorking: (jobId, file, savedAt) =>
+		putWorking: (jobId, tool, file, savedAt) =>
 			write(async (jobs, documents) => {
 				await findJob(jobs, jobId);
-				documents.put({ jobId, tool: 'resume', kind: 'working', ...file, savedAt } satisfies JobDocument);
+				documents.put({ jobId, tool, kind: 'working', ...file, savedAt } satisfies JobDocument);
 			}),
 		copyWorkingToSent: (jobId, savedAt) =>
 			write(async (jobs, documents) => {

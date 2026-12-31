@@ -22,7 +22,10 @@
 		{
 			"source": "/bridge(/?)",
 			"headers": [
-				{ "key": "Content-Security-Policy", "value": "frame-ancestors https://resume.toolsmith.online" },
+				{
+					"key": "Content-Security-Policy",
+					"value": "frame-ancestors https://resume.toolsmith.online https://email.toolsmith.online"
+				},
 				{ "key": "Cross-Origin-Embedder-Policy", "value": "require-corp" },
 				{ "key": "Cross-Origin-Resource-Policy", "value": "same-site" }
 			]

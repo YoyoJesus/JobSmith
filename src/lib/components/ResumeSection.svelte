@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { ConfirmDialog } from 'smithui';
 	import { downloadBlob } from '../browser-download';
-	import { formatDate, localDate, type JobDocument, type Stage } from '../job';
+	import { formatDate, localDate, type JobDocument, type Stage, type Tool } from '../job';
 	import type { Tracker } from '../tracker.svelte';
 
 	let {
@@ -15,7 +15,7 @@
 		stage: Stage;
 		today: string;
 		tracker: Tracker;
-		/** Saves pending edits, so the stored stage is current before a resume changes. */
+		/** Saves pending edits, so the stored stage is current before a file changes. */
 		beforeChange: () => Promise<void>;
 	} = $props();
 
@@ -25,9 +25,13 @@
 	let busy = $state(false);
 	let confirmOpen = $state(false);
 	let fileInput = $state<HTMLInputElement>();
+	let signatureInput = $state<HTMLInputElement>();
 
-	let working = $derived(documents?.find((document) => document.kind === 'working'));
-	let sent = $derived(documents?.find((document) => document.kind === 'sent'));
+	const find = (tool: Tool, kind: JobDocument['kind']) =>
+		documents?.find((document) => document.tool === tool && document.kind === kind);
+	let working = $derived(find('resume', 'working'));
+	let sent = $derived(find('resume', 'sent'));
+	let signature = $derived(find('signature', 'working'));
 	let beforeApplying = $derived(stage === 'saved' || stage === 'applying');
 	let canMarkSent = $derived(!beforeApplying && working !== undefined && working.content !== sent?.content);
 
@@ -36,7 +40,7 @@
 		let current = true;
 		tracker.documents(jobId).then(
 			(loaded) => current && (documents = loaded),
-			() => current && (error = 'Could not load the resumes for this job.'),
+			() => current && (error = 'Could not load the files for this job.'),
 		);
 		return () => (current = false);
 	});
@@ -52,17 +56,17 @@
 		} catch (cause) {
 			return cause instanceof Error && !(cause instanceof DOMException)
 				? cause.message
-				: 'Could not save the resume in this browser.';
+				: 'Could not save the file in this browser.';
 		} finally {
 			busy = false;
 		}
 	}
 
-	async function attach(event: Event & { currentTarget: HTMLInputElement }) {
+	async function attach(tool: Tool, event: Event & { currentTarget: HTMLInputElement }) {
 		const input = event.currentTarget;
 		const file = input.files?.[0];
 		if (!file) return;
-		error = (await change(() => tracker.attach(jobId, file))) ?? '';
+		error = (await change(() => tracker.attach(jobId, tool, file))) ?? '';
 		// Lets the same file be picked again.
 		input.value = '';
 	}
@@ -86,8 +90,21 @@
 </script>
 
 <section class="editor-card" aria-labelledby="{id}-title">
-	<h3 id="{id}-title" class="text-base font-semibold text-gray-900">Resume</h3>
-	<input bind:this={fileInput} type="file" accept=".json,application/json" hidden onchange={attach} />
+	<h3 id="{id}-title" class="text-base font-semibold text-gray-900">Resume and signature</h3>
+	<input
+		bind:this={fileInput}
+		type="file"
+		accept=".json,application/json"
+		hidden
+		onchange={(event) => attach('resume', event)}
+	/>
+	<input
+		bind:this={signatureInput}
+		type="file"
+		accept=".json,application/json"
+		hidden
+		onchange={(event) => attach('signature', event)}
+	/>
 
 	{#if documents}
 		<div class="space-y-2">
@@ -110,7 +127,13 @@
 						Download
 					</button>
 				{/if}
-				<button type="button" class="editor-action" disabled={busy} onclick={() => fileInput?.click()}>
+				<button
+					type="button"
+					class="editor-action"
+					aria-label={working ? 'Replace current resume' : undefined}
+					disabled={busy}
+					onclick={() => fileInput?.click()}
+				>
 					{working ? 'Replace' : 'Attach ResumeSmith backup'}
 				</button>
 			</div>
@@ -135,6 +158,35 @@
 						Save current resume as sent copy
 					</button>
 				{/if}
+			</div>
+		</div>
+		<div class="space-y-2 border-t border-gray-200 pt-3">
+			<h4 class="text-sm font-medium text-gray-700">Email signature</h4>
+			{#if signature}
+				<p class="text-sm break-all text-gray-900">{signature.name}</p>
+			{:else}
+				<p class="text-sm text-gray-600">In EmailSmith, choose Export, and attach the file here.</p>
+			{/if}
+			<div class="flex flex-wrap gap-2">
+				{#if signature}
+					<button
+						type="button"
+						class="editor-action"
+						aria-label="Download email signature"
+						onclick={() => download(signature)}
+					>
+						Download
+					</button>
+				{/if}
+				<button
+					type="button"
+					class="editor-action"
+					aria-label={signature ? 'Replace email signature' : undefined}
+					disabled={busy}
+					onclick={() => signatureInput?.click()}
+				>
+					{signature ? 'Replace' : 'Attach EmailSmith signature'}
+				</button>
 			</div>
 		</div>
 	{/if}

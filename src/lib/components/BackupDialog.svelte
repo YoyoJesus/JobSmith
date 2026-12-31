@@ -119,7 +119,7 @@
 			<button type="button" class="primary editor-add self-start" disabled={busy} onclick={download}>
 				Download backup
 			</button>
-			<p class="text-sm text-gray-600">Includes every job and its resumes. Keep the file private.</p>
+			<p class="text-sm text-gray-600">Includes every job and its attached files. Keep the file private.</p>
 		</div>
 		<div class="editor-card">
 			<div>
@@ -129,7 +129,7 @@
 			{#if pending}
 				<p class="text-sm text-gray-900">
 					Replace everything with this backup? It contains {count(pending.jobs.length)}. Your current
-					{count(tracker.jobs.length)} and their resumes will be removed.
+					{count(tracker.jobs.length)} and their attached files will be removed.
 					{#if tracker.unreadable}Saved records that could not be read will also be removed.{/if}
 				</p>
 				<button type="button" class="danger editor-add self-start" disabled={busy} onclick={restore}>

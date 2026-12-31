@@ -1,8 +1,13 @@
-import { isJob, isJobDocument, isRecord, type Job, type JobDocument } from './job';
+import { isJob, isJobDocument, isRecord, type Job, type JobDocument, type Tool } from './job';
 
 const FORMAT = 'jobsmith-backup';
 const VERSION = 1;
-export const MAX_RESUME_BYTES = 2 * 1024 * 1024;
+export const MAX_DOCUMENT_BYTES = 2 * 1024 * 1024;
+
+const FILE_TYPES: Record<Tool, { format: string; label: string }> = {
+	resume: { format: 'resumesmith-backup', label: 'a ResumeSmith backup' },
+	signature: { format: 'emailsmith-signature', label: 'an EmailSmith signature' },
+};
 
 export interface Backup {
 	format: typeof FORMAT;
@@ -40,12 +45,11 @@ export function parseBackup(text: string): Backup {
 	return { format: FORMAT, version: VERSION, jobs, documents };
 }
 
-export async function readResumeFile(file: File): Promise<{ name: string; content: string }> {
-	if (file.size > MAX_RESUME_BYTES) throw new Error('This file is over the 2 MB limit.');
+export async function readDocumentFile(tool: Tool, file: File): Promise<{ name: string; content: string }> {
+	if (file.size > MAX_DOCUMENT_BYTES) throw new Error('This file is over the 2 MB limit.');
 	const content = await file.text();
 	const data = parseJson(content);
-	if (!isRecord(data) || data.format !== 'resumesmith-backup') {
-		throw new Error('This file is not a ResumeSmith backup.');
-	}
+	const { format, label } = FILE_TYPES[tool];
+	if (!isRecord(data) || data.format !== format) throw new Error(`This file is not ${label}.`);
 	return { name: file.name, content };
 }

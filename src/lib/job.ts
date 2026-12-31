@@ -38,9 +38,12 @@ export const emptyInput: Readonly<JobInput> = {
 	description: '',
 };
 
+/** The Toolsmith tool that made a document. */
+export type Tool = 'resume' | 'signature';
+
 export interface JobDocument {
 	jobId: string;
-	tool: 'resume';
+	tool: Tool;
 	kind: 'working' | 'sent';
 	name: string;
 	content: string;
@@ -179,8 +182,9 @@ export function isJobDocument(value: unknown): value is JobDocument {
 	return (
 		isRecord(value) &&
 		isFilled(value.jobId) &&
-		value.tool === 'resume' &&
-		(value.kind === 'working' || value.kind === 'sent') &&
+		// Only resumes have a sent copy.
+		((value.tool === 'resume' && (value.kind === 'working' || value.kind === 'sent')) ||
+			(value.tool === 'signature' && value.kind === 'working')) &&
 		[value.name, value.content, value.savedAt].every(isText)
 	);
 }
