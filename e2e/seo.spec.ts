@@ -42,10 +42,22 @@ test.describe('prerendered pages', () => {
 		expect(sitemap.ok()).toBe(true);
 		const xml = await sitemap.text();
 		expect(xml).toContain(`<loc>${home}</loc>`);
+		expect(xml).toContain(`<loc>${home}from-spreadsheet/</loc>`);
 		expect(xml).not.toContain('/bridge');
 		await page.goto('/bridge/');
 		await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
 		await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+	});
+
+	test('links to a standalone spreadsheet migration guide without JavaScript', async ({ page }) => {
+		await page.goto('/');
+		const guide = page.getByRole('link', { name: 'Move from a job search spreadsheet' });
+		await expect(guide).toHaveAttribute('href', '/from-spreadsheet/');
+		await page.goto('/from-spreadsheet/');
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Move your job search spreadsheet to JobSmith');
+		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `${home}from-spreadsheet/`);
+		await expect(page.getByText(/has no CSV import/)).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Open the job tracker' })).toHaveAttribute('href', '/');
 	});
 });
 

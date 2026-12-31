@@ -65,8 +65,9 @@
 			</dl>
 		</div>
 
-		<a class="font-medium text-blue-700 underline underline-offset-4" href="https://www.toolsmith.online/">
-			More free tools from Toolsmith
-		</a>
+		<ul class="flex flex-wrap gap-x-6 gap-y-3 font-medium text-blue-700 underline-offset-4">
+			<li><a class="underline" href="/from-spreadsheet/">Move from a job search spreadsheet</a></li>
+			<li><a class="underline" href="https://www.toolsmith.online/">More free tools from Toolsmith</a></li>
+		</ul>
 	</div>
 </section>
