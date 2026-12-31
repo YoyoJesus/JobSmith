@@ -25,7 +25,7 @@ export const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024;
 export const row = (page: Page, name: string) => page.locator('[data-job]').filter({ hasText: name });
 export const addButton = (page: Page) => page.getByRole('banner').getByRole('button', { name: 'Add job' });
 export const confirmDialog = (page: Page) => page.getByRole('alertdialog');
-export const notes = (page: Page) => page.getByLabel('Notes');
+export const notes = (page: Page) => page.getByRole('textbox', { name: 'Notes' });
 
 export function day(offset: number): string {
 	const date = new Date();
